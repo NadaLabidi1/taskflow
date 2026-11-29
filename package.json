@@ -9,7 +9,10 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:types": "supabase gen types --lang typescript --schema public > src/types/database.types.ts",
+    "db:test": "supabase test db",
+    "db:reset": "supabase db reset"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -30,6 +33,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "shadcn": "^4.23.1",
+    "supabase": "3.4.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"
