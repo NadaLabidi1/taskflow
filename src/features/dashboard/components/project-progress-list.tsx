@@ -17,8 +17,13 @@ export function ProjectProgressList({ items }: { items: ProjectProgress[] }) {
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{project.name}</p>
               <p className="truncate text-xs text-muted-foreground">
-                {project.client} · Due {formatCalendarDate(project.dueDate)}
-                {project.status !== "active" && ` · ${PROJECT_STATUS_LABELS[project.status]}`}
+                {[
+                  project.clientName,
+                  project.dueDate ? `Due ${formatCalendarDate(project.dueDate)}` : "No deadline",
+                  project.status !== "active" ? PROJECT_STATUS_LABELS[project.status] : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
                 {overdueTasks > 0 && (
                   <span className="text-destructive"> · {overdueTasks} overdue</span>
                 )}

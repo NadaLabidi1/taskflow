@@ -1,3 +1,13 @@
+import {
+  completionRate,
+  isCompleted,
+  isOpenProject,
+  isActiveProject,
+  isOverdue,
+  isUpcoming,
+  projectProgress as progressOf,
+  tasksInUnarchivedProjects,
+} from "@/lib/business-rules";
 import { addDays, daysBetween, startOfWeek, toCalendarDate } from "@/lib/dates";
 import type {
   ActivityEvent,
@@ -9,13 +19,19 @@ import type {
   TaskStatus,
 } from "@/types/domain";
 
-// Pure business logic: raw records in, dashboard view model out. No I/O and no
-// clock access (`now` is a parameter), so the same input always gives the same
-// output — and it works unchanged whether data comes from samples or Supabase.
+// Pure dashboard logic: raw records in, dashboard view model out. No I/O and no
+// clock access (`now` and `today` are inputs), so the same input always gives
+// the same output, whether data comes from samples or Supabase. The rules
+// themselves (overdue, progress…) live in lib/business-rules.ts.
 
 export type DashboardKpis = {
   activeProjects: number;
   onHoldProjects: number;
+  /** All tasks outside archived projects (PRD §14 "Total tasks"). */
+  totalTasks: number;
+  completedTasks: number;
+  /** completedTasks ÷ totalTasks, 0–1. */
+  completionRate: number;
   openTasks: number;
   unassignedOpenTasks: number;
   completedLast7Days: number;
@@ -52,13 +68,14 @@ export type DeadlineItem = {
 
 export type ActivityItem = {
   event: ActivityEvent;
-  actor: Member;
+  /** Null if the person has left the workspace. */
+  actor: Member | null;
   project: Project;
   task: Task | null;
 };
 
 export type DashboardData = {
-  /** When the data was computed — the reference point for relative times. */
+  /** When the data was computed: the reference point for relative times. */
   generatedAt: string;
   today: CalendarDate;
   kpis: DashboardKpis;
@@ -69,8 +86,11 @@ export type DashboardData = {
   activity: ActivityItem[];
 };
 
-type DashboardInput = {
+export type DashboardInput = {
   now: Date;
+  /** `now` as a calendar date in the viewer's timezone. */
+  today: CalendarDate;
+  timeZone: string;
   members: Member[];
   projects: Project[];
   tasks: Task[];
@@ -78,15 +98,10 @@ type DashboardInput = {
 };
 
 const WEEKS_SHOWN = 8;
-const DEADLINE_HORIZON_DAYS = 7;
 const MAX_DEADLINES = 6;
 const MAX_ACTIVITY = 6;
 const OPEN_STATUSES: OpenStatus[] = ["todo", "in_progress", "in_review"];
 const PRIORITY_RANK: Record<TaskPriority, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
-
-const isOpen = (t: Task) => t.status !== "done";
-const isOverdue = (t: Task, today: CalendarDate) =>
-  isOpen(t) && t.dueDate !== null && t.dueDate < today; // YYYY-MM-DD sorts as text
 
 /** Builds a lookup that fails loudly on dangling references instead of rendering "undefined". */
 function indexById<T extends { id: string }>(items: T[], label: string) {
@@ -98,15 +113,22 @@ function indexById<T extends { id: string }>(items: T[], label: string) {
   };
 }
 
+/** Nearest deadline first; projects without one go last. */
+const byDueDate = (a: Pick<Project, "dueDate">, b: Pick<Project, "dueDate">) =>
+  (a.dueDate ?? "9999-12-31").localeCompare(b.dueDate ?? "9999-12-31");
+
 export function buildDashboardData(input: DashboardInput): DashboardData {
-  const { now, tasks, projects } = input;
-  const today = toCalendarDate(now);
+  const { now, today, timeZone, projects } = input;
   const member = indexById(input.members, "member");
   const project = indexById(projects, "project");
-  const taskById = new Map(tasks.map((t) => [t.id, t]));
 
-  const openTasks = tasks.filter(isOpen);
-  const completedOn = (t: Task) => (t.completedAt ? toCalendarDate(new Date(t.completedAt)) : null);
+  // Archived projects are put away: their tasks leave workspace-wide metrics.
+  const tasks = tasksInUnarchivedProjects(input.tasks, projects);
+  const taskById = new Map(input.tasks.map((t) => [t.id, t]));
+  const openTasks = tasks.filter((t) => !isCompleted(t));
+
+  const completedOn = (t: Task) =>
+    t.completedAt ? toCalendarDate(new Date(t.completedAt), timeZone) : null;
   const completedBetween = (fromDaysAgo: number, toDaysAgo: number) =>
     tasks.filter((t) => {
       const day = completedOn(t);
@@ -116,8 +138,11 @@ export function buildDashboardData(input: DashboardInput): DashboardData {
     }).length;
 
   const kpis: DashboardKpis = {
-    activeProjects: projects.filter((p) => p.status === "active").length,
+    activeProjects: projects.filter(isActiveProject).length,
     onHoldProjects: projects.filter((p) => p.status === "on_hold").length,
+    totalTasks: tasks.length,
+    completedTasks: tasks.length - openTasks.length,
+    completionRate: completionRate(tasks),
     openTasks: openTasks.length,
     unassignedOpenTasks: openTasks.filter((t) => t.assigneeId === null).length,
     completedLast7Days: completedBetween(7, 0),
@@ -145,23 +170,23 @@ export function buildDashboardData(input: DashboardInput): DashboardData {
   }));
 
   const projectProgress: ProjectProgress[] = projects
-    .filter((p) => p.status !== "completed")
+    .filter(isOpenProject)
     .map((p) => {
-      const own = tasks.filter((t) => t.projectId === p.id);
-      const done = own.filter((t) => t.status === "done").length;
+      const { total, done, progress } = progressOf(p.id, tasks);
       return {
         project: p,
-        totalTasks: own.length,
+        totalTasks: total,
         doneTasks: done,
-        progress: own.length === 0 ? 0 : done / own.length,
-        overdueTasks: own.filter((t) => isOverdue(t, today)).length,
+        progress,
+        overdueTasks: tasks.filter((t) => t.projectId === p.id && isOverdue(t, today)).length,
       };
     })
-    .sort((a, b) => a.project.dueDate.localeCompare(b.project.dueDate));
+    .sort((a, b) => byDueDate(a.project, b.project));
 
-  const horizon = addDays(today, DEADLINE_HORIZON_DAYS);
+  // The deadlines panel shows what needs attention: overdue work first, then
+  // the PRD's "upcoming" window (today through today + 7).
   const deadlines: DeadlineItem[] = openTasks
-    .filter((t): t is Task & { dueDate: CalendarDate } => t.dueDate !== null && t.dueDate <= horizon)
+    .filter((t): t is Task & { dueDate: CalendarDate } => isOverdue(t, today) || isUpcoming(t, today))
     .sort(
       (a, b) =>
         a.dueDate.localeCompare(b.dueDate) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority],
@@ -172,15 +197,15 @@ export function buildDashboardData(input: DashboardInput): DashboardData {
       project: project(t.projectId),
       assignee: t.assigneeId ? member(t.assigneeId) : null,
       dueDate: t.dueDate,
-      isOverdue: t.dueDate < today,
+      isOverdue: isOverdue(t, today),
     }));
 
   const activity: ActivityItem[] = [...input.activity]
-    .sort((a, b) => b.at.localeCompare(a.at))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, MAX_ACTIVITY)
     .map((event) => ({
       event,
-      actor: member(event.actorId),
+      actor: event.actorId ? member(event.actorId) : null,
       project: project(event.projectId),
       task: event.taskId ? (taskById.get(event.taskId) ?? null) : null,
     }));

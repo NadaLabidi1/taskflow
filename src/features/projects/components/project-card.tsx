@@ -2,13 +2,17 @@ import { AlertTriangle } from "lucide-react";
 
 import { MemberStack } from "@/components/member-stack";
 import { Card } from "@/components/ui/card";
+import { PROJECT_COLOR_CLASSES } from "@/features/projects/colors";
 import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
 import type { ProjectSummary } from "@/features/projects/queries";
+import { isOpenProject } from "@/lib/business-rules";
 import { daysBetween, formatCalendarDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import type { CalendarDate } from "@/types/domain";
 
-function dueLabel(due: CalendarDate, today: CalendarDate, completed: boolean) {
-  if (completed) return `Delivered ${formatCalendarDate(due)}`;
+function dueLabel(due: CalendarDate | null, today: CalendarDate, closed: boolean) {
+  if (due === null) return "No deadline";
+  if (closed) return `Due ${formatCalendarDate(due)}`;
   const days = daysBetween(today, due);
   if (days < 0) return `Due ${formatCalendarDate(due)} · late`;
   if (days === 0) return "Due today";
@@ -20,13 +24,18 @@ function dueLabel(due: CalendarDate, today: CalendarDate, completed: boolean) {
 export function ProjectCard({ summary, today }: { summary: ProjectSummary; today: CalendarDate }) {
   const { project, team, doneTasks, totalTasks, openTasks, overdueTasks, progress } = summary;
   const percent = Math.round(progress * 100);
-  const completed = project.status === "completed";
+  const completed = !isOpenProject(project);
 
   return (
     <Card className="w-full gap-4 px-5 py-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-xs text-muted-foreground">{project.client}</p>
+          <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+            {project.color && (
+              <span aria-hidden className={cn("size-2 shrink-0 rounded-full", PROJECT_COLOR_CLASSES[project.color])} />
+            )}
+            <span className="truncate">{project.clientName ?? "Internal"}</span>
+          </p>
           <h2 className="truncate font-heading text-base font-medium tracking-[-0.01em]">
             {project.name}
           </h2>

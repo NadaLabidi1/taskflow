@@ -1,8 +1,10 @@
 import {
+  Bell,
   FolderKanban,
   LayoutDashboard,
   ListChecks,
   Settings,
+  UserRoundCheck,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -27,6 +29,13 @@ export const navSections: NavSection[] = [
       { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
       { title: "Projects", href: "/projects", icon: FolderKanban },
       { title: "Tasks", href: "/tasks", icon: ListChecks },
+    ],
+  },
+  {
+    label: "You",
+    items: [
+      { title: "My Tasks", href: "/my-tasks", icon: UserRoundCheck },
+      { title: "Notifications", href: "/notifications", icon: Bell },
     ],
   },
   {

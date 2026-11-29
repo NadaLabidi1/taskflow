@@ -4,9 +4,11 @@ import { Suspense } from "react";
 import { MemberAvatar } from "@/components/member-avatar";
 import { PageHeader } from "@/components/layout/page-header";
 import { SampleDataBadge } from "@/components/sample-data-badge";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTeamOverview } from "@/features/team/queries";
+import { WORKSPACE_ROLE_LABELS } from "@/lib/labels";
 
 export const metadata: Metadata = { title: "Team" };
 
@@ -32,8 +34,17 @@ async function TeamContent() {
             <div className="flex min-w-0 items-center gap-3">
               <MemberAvatar member={member} className="size-9" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{member.name}</p>
-                <p className="truncate text-xs text-muted-foreground">{member.role}</p>
+                <p className="flex items-center gap-2 truncate text-sm font-medium">
+                  <span className="truncate">{member.name}</span>
+                  {member.role !== "member" && (
+                    <Badge variant="outline" className="font-normal text-muted-foreground">
+                      {WORKSPACE_ROLE_LABELS[member.role]}
+                    </Badge>
+                  )}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {member.jobTitle ?? WORKSPACE_ROLE_LABELS[member.role]}
+                </p>
               </div>
             </div>
 

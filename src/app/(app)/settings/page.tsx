@@ -4,8 +4,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ThemeChooser } from "@/features/settings/components/theme-chooser";
-import { WORKSPACE_TIME_ZONE } from "@/lib/dates";
-import { getCurrentUser } from "@/lib/session";
+import { WORKSPACE_ROLE_LABELS } from "@/lib/labels";
+import { getCurrentUser, getCurrentWorkspace } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -43,6 +43,7 @@ function ReadOnlyField({ id, label, value }: { id: string; label: string; value:
 
 export default function SettingsPage() {
   const user = getCurrentUser();
+  const workspace = getCurrentWorkspace();
 
   return (
     <>
@@ -54,15 +55,17 @@ export default function SettingsPage() {
 
         <SettingsSection title="Workspace" description="Details shared by everyone in the workspace.">
           <Card className="gap-4 px-5 py-5">
-            <ReadOnlyField id="ws-name" label="Workspace name" value="Sample agency" />
-            <ReadOnlyField id="ws-tz" label="Time zone for deadlines" value={WORKSPACE_TIME_ZONE} />
+            <ReadOnlyField id="ws-name" label="Workspace name" value={workspace.name} />
+            <ReadOnlyField id="ws-role" label="Your role" value={WORKSPACE_ROLE_LABELS[user.role]} />
           </Card>
         </SettingsSection>
 
         <SettingsSection title="Profile" description="How you appear to your team.">
           <Card className="gap-4 px-5 py-5">
             <ReadOnlyField id="pf-name" label="Name" value={user.name} />
-            <ReadOnlyField id="pf-role" label="Role" value={user.role} />
+            <ReadOnlyField id="pf-email" label="Email" value={user.email} />
+            <ReadOnlyField id="pf-title" label="Job title" value={user.jobTitle ?? "Not set"} />
+            <ReadOnlyField id="pf-tz" label="Time zone for deadlines" value={user.timeZone} />
           </Card>
           <p id="locked-note" className="mt-3 text-xs text-muted-foreground">
             Workspace and profile details become editable once accounts are added. The values shown

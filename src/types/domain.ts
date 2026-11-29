@@ -1,5 +1,6 @@
-// Core domain types shared across features. In Phase 6 these will mirror the
-// Supabase schema (and can be generated from it).
+// Core domain types shared across features, aligned with PRD §9 and §12.
+// In M5 the Supabase schema mirrors these; mappers turn DB rows (snake_case)
+// into these shapes, so components never depend on the database directly.
 
 /** A calendar date with no time or timezone, e.g. "2026-12-03". Used for
  *  deadlines: a task due "Dec 3" is due Dec 3 everywhere in the world. */
@@ -9,25 +10,57 @@ export type CalendarDate = `${number}-${number}-${number}`;
  *  Used for events (created, completed, activity). */
 export type Timestamp = string;
 
+// ── Workspace & members ──────────────────────────────────────────────────────
+
+export type Workspace = {
+  id: string;
+  name: string;
+};
+
+/** Permission level inside a workspace (PRD §9.2). Not a job title. */
+export const WORKSPACE_ROLES = ["owner", "admin", "member"] as const;
+export type WorkspaceRole = (typeof WORKSPACE_ROLES)[number];
+
+/** A person in the workspace: their profile plus their membership. */
 export type Member = {
   id: string;
   name: string;
-  role: string;
+  email: string;
+  /** What they do, e.g. "Designer". Free text, shown under the name. */
+  jobTitle: string | null;
+  role: WorkspaceRole;
+  avatarUrl: string | null;
   /** Two-letter initials for avatar fallbacks. */
   initials: string;
 };
 
-export const PROJECT_STATUSES = ["active", "on_hold", "completed"] as const;
+// ── Projects ─────────────────────────────────────────────────────────────────
+
+export const PROJECT_STATUSES = ["planning", "active", "on_hold", "completed", "archived"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+/** A fixed palette: stored as a key, rendered with theme-aware classes. */
+export const PROJECT_COLORS = ["blue", "green", "amber", "rose", "violet", "slate"] as const;
+export type ProjectColor = (typeof PROJECT_COLORS)[number];
 
 export type Project = {
   id: string;
   name: string;
-  client: string;
+  description: string | null;
+  /** The agency's client, e.g. "Northwind Coffee Co.". Not in the PRD schema; added for agencies. */
+  clientName: string | null;
   status: ProjectStatus;
-  dueDate: CalendarDate;
-  ownerId: Member["id"];
+  startDate: CalendarDate | null;
+  /** Never before `startDate` (PROJ-03). */
+  dueDate: CalendarDate | null;
+  /** Null if the owner left the workspace. */
+  ownerId: Member["id"] | null;
+  color: ProjectColor | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 };
+
+// ── Tasks ────────────────────────────────────────────────────────────────────
 
 export const TASK_STATUSES = ["todo", "in_progress", "in_review", "done"] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
@@ -38,21 +71,47 @@ export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 export type Task = {
   id: string;
   title: string;
+  description: string | null;
   projectId: Project["id"];
   assigneeId: Member["id"] | null;
+  createdById: Member["id"] | null;
   status: TaskStatus;
   priority: TaskPriority;
   dueDate: CalendarDate | null;
   createdAt: Timestamp;
-  /** Set only when status is "done". */
+  updatedAt: Timestamp;
+  /** Set exactly when status is "done" (enforced by the database in M5). */
   completedAt: Timestamp | null;
 };
 
+// ── Activity (PRD §9.12) ─────────────────────────────────────────────────────
+
+export const ACTIVITY_ACTIONS = [
+  "project_created",
+  "project_updated",
+  "project_archived",
+  "task_created",
+  "task_updated",
+  "task_completed",
+  "task_assigned",
+  "task_status_changed",
+  "task_deadline_changed",
+  "comment_added",
+] as const;
+export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
+
+export type ActivityEntityType = "project" | "task" | "comment";
+
 export type ActivityEvent = {
   id: string;
-  actorId: Member["id"];
-  type: "task_completed" | "task_created" | "task_assigned" | "comment_added" | "project_created";
-  taskId?: Task["id"];
+  /** Null if the person who acted has left the workspace. */
+  actorId: Member["id"] | null;
+  action: ActivityAction;
+  entityType: ActivityEntityType;
+  entityId: string;
+  /** The project the event belongs to, for project activity feeds. */
   projectId: Project["id"];
-  at: Timestamp;
+  /** The task involved, if any (tasks and their comments). */
+  taskId: Task["id"] | null;
+  createdAt: Timestamp;
 };

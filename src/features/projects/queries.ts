@@ -1,10 +1,11 @@
-import { toCalendarDate } from "@/lib/dates";
+import { isOpenProject, isOverdue, projectProgress } from "@/lib/business-rules";
 import { getWorkspaceData } from "@/features/workspace/queries";
-import type { CalendarDate, Member, Project, ProjectStatus } from "@/types/domain";
+import { PROJECT_STATUSES, type CalendarDate, type Member, type Project, type ProjectStatus } from "@/types/domain";
 
 export type ProjectSummary = {
   project: Project;
-  owner: Member;
+  /** Null if the owner has left the workspace. */
+  owner: Member | null;
   /** Everyone with a task on the project, owner first. */
   team: Member[];
   totalTasks: number;
@@ -22,44 +23,40 @@ export type ProjectsOverview = {
 };
 
 export async function getProjectsOverview(): Promise<ProjectsOverview> {
-  const { now, projects, tasks, members } = await getWorkspaceData();
-  const today = toCalendarDate(now);
+  const { today, projects, tasks, members } = await getWorkspaceData();
   const memberById = new Map(members.map((m) => [m.id, m]));
 
   const summaries = projects
     .map((project): ProjectSummary => {
       const own = tasks.filter((t) => t.projectId === project.id);
-      const done = own.filter((t) => t.status === "done").length;
-      const owner = memberById.get(project.ownerId);
-      if (!owner) throw new Error(`Unknown owner ${project.ownerId} on ${project.id}`);
-      const teamIds = new Set([owner.id, ...own.flatMap((t) => (t.assigneeId ? [t.assigneeId] : []))]);
+      const { total, done, progress } = projectProgress(project.id, tasks);
+      const owner = project.ownerId ? (memberById.get(project.ownerId) ?? null) : null;
+      const teamIds = new Set([
+        ...(owner ? [owner.id] : []),
+        ...own.flatMap((t) => (t.assigneeId ? [t.assigneeId] : [])),
+      ]);
       return {
         project,
         owner,
         team: [...teamIds].flatMap((id) => memberById.get(id) ?? []),
-        totalTasks: own.length,
+        totalTasks: total,
         doneTasks: done,
-        openTasks: own.length - done,
-        overdueTasks: own.filter((t) => t.status !== "done" && t.dueDate !== null && t.dueDate < today).length,
-        progress: own.length === 0 ? 0 : done / own.length,
+        openTasks: total - done,
+        overdueTasks: own.filter((t) => isOverdue(t, today)).length,
+        progress,
       };
     })
-    // Active work first, then by nearest deadline.
+    // Projects with work left first, then by nearest deadline (none last).
     .sort(
       (a, b) =>
-        Number(a.project.status === "completed") - Number(b.project.status === "completed") ||
-        a.project.dueDate.localeCompare(b.project.dueDate),
+        Number(!isOpenProject(a.project)) - Number(!isOpenProject(b.project)) ||
+        (a.project.dueDate ?? "9999-12-31").localeCompare(b.project.dueDate ?? "9999-12-31"),
     );
 
-  const count = (status: ProjectStatus) => projects.filter((p) => p.status === status).length;
-  return {
-    today,
-    summaries,
-    countByStatus: {
-      all: projects.length,
-      active: count("active"),
-      on_hold: count("on_hold"),
-      completed: count("completed"),
-    },
-  };
+  const countByStatus = Object.fromEntries([
+    ["all", projects.length],
+    ...PROJECT_STATUSES.map((status) => [status, projects.filter((p) => p.status === status).length]),
+  ]) as ProjectsOverview["countByStatus"];
+
+  return { today, summaries, countByStatus };
 }

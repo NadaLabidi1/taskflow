@@ -5,9 +5,11 @@ import type { ProjectStatus } from "@/types/domain";
 
 // Colour sits on the dot; the label stays in text colour (readable in both themes).
 const DOT: Record<ProjectStatus, string> = {
+  planning: "bg-sky-500",
   active: "bg-primary",
   on_hold: "bg-amber-500",
   completed: "bg-muted-foreground",
+  archived: "bg-muted-foreground/40",
 };
 
 export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {

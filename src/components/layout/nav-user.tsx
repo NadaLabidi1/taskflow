@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
+import { WORKSPACE_ROLE_LABELS } from "@/lib/labels";
 import type { SessionUser } from "@/lib/session";
 import { isThemePreference } from "@/lib/theme";
 
@@ -30,6 +31,7 @@ const THEME_OPTIONS = [
 export function NavUser({ user }: { user: SessionUser }) {
   const { preference, setPreference } = useTheme();
   const { isMobile } = useSidebar();
+  const subtitle = user.jobTitle ?? WORKSPACE_ROLE_LABELS[user.role];
 
   return (
     <SidebarMenu>
@@ -48,7 +50,7 @@ export function NavUser({ user }: { user: SessionUser }) {
             <span className="grid min-w-0 flex-1 text-left leading-tight">
               <span className="truncate text-sm font-medium">{user.name}</span>
               <span className="truncate text-xs text-muted-foreground">
-                {user.isSample ? `Sample · ${user.role}` : user.role}
+                {user.isSample ? `Sample · ${subtitle}` : subtitle}
               </span>
             </span>
             <ChevronsUpDown aria-hidden className="ml-auto text-muted-foreground" />
@@ -65,7 +67,7 @@ export function NavUser({ user }: { user: SessionUser }) {
                 <MemberAvatar member={user} />
                 <span className="grid min-w-0 leading-tight">
                   <span className="truncate text-sm font-medium text-foreground">{user.name}</span>
-                  <span className="truncate text-xs">{user.role}</span>
+                  <span className="truncate text-xs">{subtitle}</span>
                 </span>
               </DropdownMenuLabel>
             </DropdownMenuGroup>

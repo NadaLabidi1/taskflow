@@ -3,15 +3,16 @@ import type { CalendarDate, Timestamp } from "@/types/domain";
 // Pure date helpers. None of them read the clock: callers pass `now` in, which
 // keeps rendering deterministic and makes these trivial to unit-test.
 
-/** Timezone that defines "today" for deadlines. Becomes a workspace setting later. */
-export const WORKSPACE_TIME_ZONE = "UTC";
+/** Fallback when a user has no timezone yet. Each user's own timezone
+ *  (profile setting) decides what "today" and "overdue" mean for them. */
+export const DEFAULT_TIME_ZONE = "UTC";
 
 const DAY_MS = 86_400_000;
 
 /** The calendar date of an instant, as seen in a timezone. */
 export function toCalendarDate(
   instant: Date,
-  timeZone: string = WORKSPACE_TIME_ZONE,
+  timeZone: string = DEFAULT_TIME_ZONE,
 ): CalendarDate {
   // en-CA formats as YYYY-MM-DD.
   return new Intl.DateTimeFormat("en-CA", {
