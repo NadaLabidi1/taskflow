@@ -1,21 +1,26 @@
 import type { Metadata } from "next";
-import { LayoutDashboard } from "lucide-react";
+import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
-import { UpcomingFeature } from "@/components/upcoming-feature";
+import { SampleDataBadge } from "@/components/sample-data-badge";
+import { DashboardContent } from "@/features/dashboard/components/dashboard-content";
+import { DashboardSkeleton } from "@/features/dashboard/components/dashboard-skeleton";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default function DashboardPage() {
   return (
     <>
-      <PageHeader title="Dashboard" description="An overview of your workspace's projects and progress." />
-      <UpcomingFeature
-        icon={LayoutDashboard}
-        title="Dashboard analytics aren't built yet"
-        description="This page will summarize project health, task progress and upcoming deadlines across your workspace."
-        plannedItems={["Project overview", "Task statistics", "Charts", "Upcoming deadlines", "Recent activity"]}
+      {/* Prerendered: static, ships instantly. */}
+      <PageHeader
+        title="Dashboard"
+        description="An overview of your workspace's projects and progress."
+        actions={<SampleDataBadge />}
       />
+      {/* Rendered per request: depends on today's date (and, in Phase 6, the user). */}
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DashboardContent />
+      </Suspense>
     </>
   );
 }

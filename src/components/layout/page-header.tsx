@@ -7,12 +7,13 @@ type PageHeaderProps = {
   actions?: ReactNode;
 };
 
-// Consistent title block at the top of every page.
+// Consistent title block at the top of every page. The title uses the dealt
+// display settings: weight 500, tight tracking, a slightly narrower width.
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="space-y-1">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">
+      <div className="space-y-1.5">
+        <h1 className="font-heading text-[1.75rem] leading-tight font-medium tracking-[-0.028em] [font-stretch:96%]">
           {title}
         </h1>
         {description && (

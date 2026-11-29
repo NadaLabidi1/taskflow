@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -13,25 +14,29 @@ import {
 } from "@/components/ui/sidebar";
 import { NavMain } from "@/components/layout/nav-main";
 import { navSections } from "@/config/navigation";
-import { Logo } from "@/components/layout/logo";
+import { LogoMark } from "@/components/layout/logo";
+import { NavUser } from "@/components/layout/nav-user";
+import { getCurrentUser } from "@/lib/session";
 
 // Server Component: the sidebar frame is static and renders on the server.
 // Only <NavMain> (active-link highlighting) runs on the client.
+// variant="inset": the sidebar is the grey "desk"; pages sit on a white sheet.
 export function AppSidebar() {
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" variant="inset">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
               tooltip="TaskFlow"
+              className="gap-2.5 hover:bg-transparent active:bg-transparent"
               render={<Link href="/dashboard" aria-label="TaskFlow home" />}
             >
-              <Logo />
-              <span className="text-base font-semibold tracking-tight">
-                TaskFlow
+              <span className="flex size-8 shrink-0 items-center justify-center">
+                <LogoMark />
               </span>
+              <span className="text-[0.95rem] font-semibold tracking-[-0.02em]">TaskFlow</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -45,6 +50,10 @@ export function AppSidebar() {
           <NavMain />
         </Suspense>
       </SidebarContent>
+
+      <SidebarFooter>
+        <NavUser user={getCurrentUser()} />
+      </SidebarFooter>
 
       <SidebarRail />
     </Sidebar>

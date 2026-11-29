@@ -1,32 +1,18 @@
 import { cn } from "@/lib/utils";
 
-// Brand mark: a rounded cobalt tile with a check-flow glyph. Inline SVG so it
-// inherits color tokens and needs no network request.
-export function Logo({ className }: { className?: string }) {
+// Brand mark: the "stack" mark (dealt by the taste skill) — three bars getting
+// shorter, like a task list being worked down. Inline SVG in the accent colour,
+// so it needs no network request and follows the tokens.
+export function LogoMark({ className }: { className?: string }) {
   return (
-    <span
+    <svg
+      viewBox="0 0 24 24"
       aria-hidden
-      className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground",
-        className,
-      )}
+      className={cn("size-5 shrink-0 fill-primary", className)}
     >
-      <svg viewBox="0 0 24 24" className="size-4.5" fill="none">
-        <path
-          d="M5 7.5h8M5 12h5.5M5 16.5h8"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          opacity="0.55"
-        />
-        <path
-          d="m14.5 12 2.25 2.25L20.5 10"
-          stroke="currentColor"
-          strokeWidth="2.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
+      <rect x="2" y="2.5" width="20" height="5.5" rx="2.75" />
+      <rect x="2" y="9.25" width="14" height="5.5" rx="2.75" opacity="0.7" />
+      <rect x="2" y="16" width="8" height="5.5" rx="2.75" opacity="0.45" />
+    </svg>
   );
 }

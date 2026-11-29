@@ -11,8 +11,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar />
-        {/* SidebarInset renders the page's <main> landmark. */}
-        <SidebarInset>
+        {/* SidebarInset renders the page's <main> landmark: the white "sheet",
+            outlined by a hairline rather than a heavy shadow. */}
+        <SidebarInset className="md:peer-data-[variant=inset]:shadow-[0_1px_3px_rgb(0_0_0/0.05)] md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-black/[0.07]">
           <SiteHeader />
           <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 md:p-6 lg:p-8">
             {children}

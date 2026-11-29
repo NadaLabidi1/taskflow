@@ -37,7 +37,9 @@ export function NavMain() {
                     <SidebarMenuButton
                       isActive={isActive}
                       tooltip={item.title}
-                      className="data-active:[&_svg]:text-sidebar-primary"
+                      // Active item: a small white "sheet" on the grey desk, blue icon.
+                      // Touch screens get 44px rows (taste-skill tap-size rule).
+                      className="text-sidebar-foreground/85 transition-colors duration-(--dur-in) ease-(--ease-ui) pointer-coarse:h-11 data-active:bg-background data-active:text-foreground data-active:shadow-[0_1px_2px_rgb(0_0_0/0.06)] data-active:ring-1 data-active:ring-sidebar-border data-active:[&_svg]:text-sidebar-primary"
                       render={
                         <Link
                           href={item.href}

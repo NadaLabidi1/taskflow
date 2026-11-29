@@ -2,17 +2,17 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Dark mode is opt-in via a `.dark` class (not the OS setting). TaskFlow ships
-   light-only for now; the `.dark` tokens below stay ready for later. */
+/* Dark mode: a `.dark` class on <html>, set before first paint by the inline
+   theme script in the root layout (preference: light / dark / system). */
 @custom-variant dark (&:is(.dark *));
 
 /* Maps CSS variables to Tailwind utilities (e.g. `bg-primary`, `rounded-lg`).
    `inline` makes utilities reference the variable directly, so changing a
    token in :root updates every component that uses it. */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-heading: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-instrument-sans);
+  --font-heading: var(--font-instrument-sans);
+  --font-mono: var(--font-dm-mono);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -32,11 +32,13 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  --color-chart-series: var(--chart-series);
+  --color-chart-series-partial: var(--chart-series-partial);
+  --color-chart-seq-1: var(--chart-seq-1);
+  --color-chart-seq-2: var(--chart-seq-2);
+  --color-chart-seq-3: var(--chart-seq-3);
+  --color-chart-track: var(--chart-track);
+  --color-chart-grid: var(--chart-grid);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -58,83 +60,105 @@
 /* Design tokens — light theme. Each color comes as a pair: a surface
    (`--card`) and the text that sits on it (`--card-foreground`).
 
-   Palette: cool neutrals (hue 264, near-zero chroma) + one cobalt accent.
-   Cobalt is reserved for meaning — primary actions, "you are here", focus.
-   Hover surfaces (`--accent`) stay neutral on purpose.
+   Palette "Sheet and biro" (dealt by the taste skill for SaaS): the work sits
+   on a white sheet (--background) laid on a light grey desk (--sidebar), with
+   one biro-blue accent (#1a4be0). Greys are pure neutral so the single blue
+   carries all the meaning: primary actions, "you are here", focus.
    All text pairs verified ≥ 4.5:1 (WCAG AA); focus ring ≥ 3:1. */
 :root {
-  --radius: 0.625rem;
+  --radius: 0.5rem; /* buttons 8px, cards ~11px */
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.18 0.02 264);
+  /* Motion (taste-skill motion layer): one UI ease-out, short durations. */
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-in: 150ms;
+  --dur-out: 120ms;
+  --dur-press: 90ms;
+
+  --background: oklch(1 0 0); /* the sheet */
+  --foreground: oklch(0.178 0 0); /* #111111 ink */
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.02 264);
+  --card-foreground: oklch(0.178 0 0);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.02 264);
+  --popover-foreground: oklch(0.178 0 0);
 
-  --primary: oklch(0.5 0.19 263);
+  --primary: oklch(0.49 0.231 264.6); /* #1a4be0 biro blue */
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.968 0.004 264);
-  --secondary-foreground: oklch(0.24 0.02 264);
-  --muted: oklch(0.968 0.004 264);
-  --muted-foreground: oklch(0.52 0.016 264);
-  --accent: oklch(0.955 0.006 264);
-  --accent-foreground: oklch(0.18 0.02 264);
+  --secondary: oklch(0.965 0 0);
+  --secondary-foreground: oklch(0.24 0 0);
+  --muted: oklch(0.97 0 0); /* #f4f4f4 */
+  --muted-foreground: oklch(0.528 0 0); /* #6b6b6b */
+  --accent: oklch(0.955 0 0);
+  --accent-foreground: oklch(0.178 0 0);
   --destructive: oklch(0.577 0.215 27.3);
 
-  --border: oklch(0.92 0.006 264);
-  --input: oklch(0.9 0.008 264);
-  --ring: oklch(0.62 0.16 263);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.88 0 0);
+  --ring: oklch(0.62 0.17 264.6);
 
-  /* Placeholder chart scale — replaced with a validated palette in Phase 3. */
-  --chart-1: oklch(0.5 0.19 263);
-  --chart-2: oklch(0.62 0.16 263);
-  --chart-3: oklch(0.74 0.11 263);
-  --chart-4: oklch(0.84 0.06 263);
-  --chart-5: oklch(0.92 0.03 263);
+  /* Data-viz tokens — one blue ramp from the accent's hue, named by job.
+     series: a single-series mark. series-partial: an incomplete period.
+     seq-1..3: ordered steps light→dark. track: a meter's unfilled part. */
+  --chart-series: oklch(0.49 0.231 264.6);
+  --chart-series-partial: oklch(0.62 0.17 264.6);
+  --chart-seq-1: oklch(0.78 0.1 264.6);
+  --chart-seq-2: oklch(0.62 0.17 264.6);
+  --chart-seq-3: oklch(0.46 0.21 264.6);
+  --chart-track: oklch(0.93 0.03 264.6);
+  --chart-grid: oklch(0.93 0 0);
 
-  --sidebar: oklch(0.984 0.003 264);
-  --sidebar-foreground: oklch(0.3 0.02 264);
-  --sidebar-primary: oklch(0.5 0.19 263);
+  --sidebar: oklch(0.97 0 0); /* the desk */
+  --sidebar-foreground: oklch(0.32 0 0);
+  --sidebar-primary: oklch(0.49 0.231 264.6);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.945 0.008 264);
-  --sidebar-accent-foreground: oklch(0.18 0.02 264);
-  --sidebar-border: oklch(0.92 0.006 264);
-  --sidebar-ring: oklch(0.62 0.16 263);
+  --sidebar-accent: oklch(0.93 0 0); /* hover on the desk */
+  --sidebar-accent-foreground: oklch(0.178 0 0);
+  --sidebar-border: oklch(0.91 0 0);
+  --sidebar-ring: oklch(0.62 0.17 264.6);
 }
 
+/* Dark theme — the same "sheet on a desk" idea, inverted: a near-black desk
+   (#111) with slightly lighter raised sheets. The accent becomes a light blue
+   with dark ink on it: a darker blue that passes with white text would fail
+   as link text on the dark sheet. Every pair verified (WCAG AA); the chart
+   ramp validated against the dark surface (more = brighter). */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
+  --background: oklch(0.205 0 0); /* the sheet */
+  --foreground: oklch(0.97 0 0);
   --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --card-foreground: oklch(0.97 0 0);
+  --popover: oklch(0.235 0 0);
+  --popover-foreground: oklch(0.97 0 0);
+
+  --primary: oklch(0.72 0.14 264.6);
+  --primary-foreground: oklch(0.178 0 0);
+  --secondary: oklch(0.26 0 0);
+  --secondary-foreground: oklch(0.97 0 0);
+  --muted: oklch(0.25 0 0);
+  --muted-foreground: oklch(0.71 0 0);
+  --accent: oklch(0.27 0 0);
+  --accent-foreground: oklch(0.97 0 0);
+  --destructive: oklch(0.69 0.17 22.2);
+
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.68 0.15 264.6);
+
+  --chart-series: oklch(0.66 0.17 264.6);
+  --chart-series-partial: oklch(0.5 0.13 264.6);
+  --chart-seq-1: oklch(0.45 0.13 264.6);
+  --chart-seq-2: oklch(0.6 0.17 264.6);
+  --chart-seq-3: oklch(0.76 0.12 264.6);
+  --chart-track: oklch(0.3 0.03 264.6);
+  --chart-grid: oklch(0.28 0 0);
+
+  --sidebar: oklch(0.178 0 0); /* the desk */
+  --sidebar-foreground: oklch(0.82 0 0);
+  --sidebar-primary: oklch(0.72 0.14 264.6);
+  --sidebar-primary-foreground: oklch(0.178 0 0);
+  --sidebar-accent: oklch(0.27 0 0);
+  --sidebar-accent-foreground: oklch(0.97 0 0);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.68 0.15 264.6);
 }
 
 @layer base {
