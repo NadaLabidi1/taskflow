@@ -1,6 +1,6 @@
 import { isCompleted, isOverdue, isUpcoming, tasksInUnarchivedProjects } from "@/lib/business-rules";
 import { addDays, toCalendarDate } from "@/lib/dates";
-import { getCurrentUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth/session";
 import { getWorkspaceData, type WorkspaceData } from "@/features/workspace/queries";
 import type { CalendarDate, Member, Project, Task, TaskPriority } from "@/types/domain";
 
@@ -60,7 +60,7 @@ export async function getTasksOverview(): Promise<TasksOverview> {
 /** Every task assigned to the signed-in user, done ones included (MYTASK-01). */
 export async function getMyTasks(): Promise<TasksOverview> {
   const data = await getWorkspaceData();
-  const { id } = getCurrentUser();
+  const { id } = (await requireSession()).user;
   const mine = tasksInUnarchivedProjects(data.tasks, data.projects).filter((t) => t.assigneeId === id);
   return { today: data.today, rows: toRows(mine, data) };
 }

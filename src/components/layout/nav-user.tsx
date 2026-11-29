@@ -1,6 +1,8 @@
 "use client";
 
-import { ChevronsUpDown, LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react";
+import { ChevronsUpDown, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
+import Link from "next/link";
+import { useTransition } from "react";
 
 import { MemberAvatar } from "@/components/member-avatar";
 import { useTheme } from "@/components/theme/use-theme";
@@ -17,7 +19,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { WORKSPACE_ROLE_LABELS } from "@/lib/labels";
-import type { SessionUser } from "@/lib/session";
+import { signOut } from "@/features/auth/actions";
+import type { SessionUser } from "@/lib/auth/session";
 import { isThemePreference } from "@/lib/theme";
 
 const THEME_OPTIONS = [
@@ -28,10 +31,11 @@ const THEME_OPTIONS = [
 
 // Client Component: the menu opens on click and the theme switch reads the
 // browser. The user arrives as plain props from the server.
-export function NavUser({ user }: { user: SessionUser }) {
+export function NavUser({ user, workspaceName }: { user: SessionUser; workspaceName: string }) {
   const { preference, setPreference } = useTheme();
   const { isMobile } = useSidebar();
   const subtitle = user.jobTitle ?? WORKSPACE_ROLE_LABELS[user.role];
+  const [signingOut, startSignOut] = useTransition();
 
   return (
     <SidebarMenu>
@@ -50,7 +54,7 @@ export function NavUser({ user }: { user: SessionUser }) {
             <span className="grid min-w-0 flex-1 text-left leading-tight">
               <span className="truncate text-sm font-medium">{user.name}</span>
               <span className="truncate text-xs text-muted-foreground">
-                {user.isSample ? `Sample · ${subtitle}` : subtitle}
+                {subtitle}
               </span>
             </span>
             <ChevronsUpDown aria-hidden className="ml-auto text-muted-foreground" />
@@ -67,7 +71,10 @@ export function NavUser({ user }: { user: SessionUser }) {
                 <MemberAvatar member={user} />
                 <span className="grid min-w-0 leading-tight">
                   <span className="truncate text-sm font-medium text-foreground">{user.name}</span>
-                  <span className="truncate text-xs">{subtitle}</span>
+                  <span className="truncate text-xs">{user.email}</span>
+                  <span className="truncate text-xs">
+                    {WORKSPACE_ROLE_LABELS[user.role]} · {workspaceName}
+                  </span>
                 </span>
               </DropdownMenuLabel>
             </DropdownMenuGroup>
@@ -92,19 +99,20 @@ export function NavUser({ user }: { user: SessionUser }) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
 
-            {/* Not faked: these need accounts (Phase 6), so they say so. */}
             <DropdownMenuGroup>
-              <DropdownMenuItem disabled>
-                <UserRound aria-hidden />
-                Profile
+              <DropdownMenuItem render={<Link href="/settings" />}>
+                <Settings aria-hidden />
+                Settings
               </DropdownMenuItem>
-              <DropdownMenuItem disabled>
+              <DropdownMenuItem
+                disabled={signingOut}
+                // A Server Action called directly: it clears the session
+                // cookie on the server and redirects to /login.
+                onClick={() => startSignOut(() => signOut())}
+              >
                 <LogOut aria-hidden />
-                Sign out
+                {signingOut ? "Signing out…" : "Sign out"}
               </DropdownMenuItem>
-              <p className="px-2 pt-1 pb-1.5 text-xs text-muted-foreground">
-                Available once accounts are added.
-              </p>
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>

@@ -16,7 +16,7 @@ import { NavMain } from "@/components/layout/nav-main";
 import { navSections } from "@/config/navigation";
 import { LogoMark } from "@/components/layout/logo";
 import { NavUser } from "@/components/layout/nav-user";
-import { getCurrentUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth/session";
 
 // Server Component: the sidebar frame is static and renders on the server.
 // Only <NavMain> (active-link highlighting) runs on the client.
@@ -52,12 +52,21 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter>
-        <NavUser user={getCurrentUser()} />
+        {/* Reads the session cookie: request data, so it streams in behind
+            Suspense while the rest of the shell is prerendered. */}
+        <Suspense fallback={<SidebarMenuSkeleton showIcon width="70%" />}>
+          <SignedInUser />
+        </Suspense>
       </SidebarFooter>
 
       <SidebarRail />
     </Sidebar>
   );
+}
+
+async function SignedInUser() {
+  const { user, workspace } = await requireSession();
+  return <NavUser user={user} workspaceName={workspace.name} />;
 }
 
 // Deterministic "ragged" widths: identical on server and client.
