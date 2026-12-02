@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { AssigneeAvatar, DueLabel, PriorityLabel } from "@/features/tasks/components/task-meta";
 import type { TaskRow } from "@/features/tasks/rows";
 import { TASK_STATUS_LABELS } from "@/lib/labels";
@@ -34,9 +36,16 @@ export function TaskBoard({ rows, today }: { rows: TaskRow[]; today: CalendarDat
               </h2>
               <ul className="flex flex-col gap-2">
                 {column.map(({ task, project, assignee, isOverdue }) => (
-                  <li key={task.id} className="flex flex-col gap-2.5 rounded-lg bg-card p-3 ring-1 ring-border">
+                  <li key={task.id} className="relative flex flex-col gap-2.5 rounded-lg bg-card p-3 ring-1 ring-border transition-shadow hover:ring-foreground/20">
                     <div className="space-y-0.5">
-                      <p className="text-sm leading-snug font-medium">{task.title}</p>
+                      <p className="text-sm leading-snug font-medium">
+                        <Link
+                          href={`/tasks/${task.id}`}
+                          className="outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+                        >
+                          {task.title}
+                        </Link>
+                      </p>
                       <p className="truncate text-xs text-muted-foreground">{project.name}</p>
                     </div>
                     <div className="flex items-center gap-3">

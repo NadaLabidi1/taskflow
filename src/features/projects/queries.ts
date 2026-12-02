@@ -3,6 +3,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import * as z from "zod";
 
+import { projectOptionsFor } from "@/features/tasks/queries";
 import { toRows, type TaskRow } from "@/features/tasks/rows";
 import { ACTIVITY_COLUMNS, toActivity } from "@/features/workspace/mappers";
 import { getWorkspaceData } from "@/features/workspace/queries";
@@ -90,6 +91,8 @@ export type ProjectDetail = {
   /** The project's history, newest first. */
   activity: { event: ActivityEvent; actor: Member | null; task: Task | null }[];
   members: Member[];
+  /** For the "Add task" form: projects a task can be filed under. */
+  projectOptions: Pick<Project, "id" | "name">[];
   canManage: boolean;
 };
 
@@ -131,6 +134,7 @@ export async function getProjectDetail(id: string): Promise<ProjectDetail> {
       task: event.taskId ? (taskById.get(event.taskId) ?? null) : null,
     })),
     members: data.members,
+    projectOptions: projectOptionsFor(data.projects, id),
     canManage: user.role !== "member",
   };
 }

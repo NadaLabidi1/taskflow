@@ -1,28 +1,53 @@
 import "server-only";
 
+import { notFound } from "next/navigation";
+import * as z from "zod";
+
 import { toRows, type TaskRow } from "@/features/tasks/rows";
 import { isCompleted, tasksInUnarchivedProjects } from "@/lib/business-rules";
 import { addDays, toCalendarDate } from "@/lib/dates";
 import { requireSession } from "@/lib/auth/session";
+import { ACTIVITY_COLUMNS, toActivity } from "@/features/workspace/mappers";
 import { getWorkspaceData } from "@/features/workspace/queries";
-import type { CalendarDate } from "@/types/domain";
+import { createClient } from "@/lib/supabase/server";
+import type { ActivityEvent, CalendarDate, Member, Project } from "@/types/domain";
 
 export type { TaskRow };
 
 export type TasksOverview = { today: CalendarDate; rows: TaskRow[] };
 
-/** Done tasks stay visible this long on the Tasks page, then leave the working views. */
-const DONE_VISIBLE_DAYS = 7;
-/** Workspace tasks for the Tasks page: open work plus the last week's completions. */
-export async function getTasksOverview(): Promise<TasksOverview> {
-  const data = await getWorkspaceData();
+export type TasksPageData = TasksOverview & {
+  /** Ids of done tasks completed more than a week ago: hidden unless the
+   *  user filters on "Done", so the working list stays about current work. */
+  staleDoneIds: Set<string>;
+  members: Member[];
+  projectOptions: Pick<Project, "id" | "name">[];
+  currentUserId: string;
+};
+
+/** Done tasks stay in the default view this long, then only show under "Done". */
+export const DONE_VISIBLE_DAYS = 7;
+
+/** Every task in the workspace's unarchived projects, for the Tasks page. */
+export async function getTasksPageData(): Promise<TasksPageData> {
+  const [data, { user }] = await Promise.all([getWorkspaceData(), requireSession()]);
   const since = addDays(data.today, -DONE_VISIBLE_DAYS);
-  const visible = tasksInUnarchivedProjects(data.tasks, data.projects).filter(
-    (t) =>
-      !isCompleted(t) ||
-      (t.completedAt !== null && toCalendarDate(new Date(t.completedAt), data.timeZone) >= since),
+  const tasks = tasksInUnarchivedProjects(data.tasks, data.projects);
+  const staleDoneIds = new Set(
+    tasks
+      .filter(
+        (t) => isCompleted(t) && t.completedAt !== null && toCalendarDate(new Date(t.completedAt), data.timeZone) < since,
+      )
+      .map((t) => t.id),
   );
-  return { today: data.today, rows: toRows(visible, data) };
+  return {
+    today: data.today,
+    rows: toRows(tasks, data),
+    staleDoneIds,
+    members: data.members,
+    projectOptions: projectOptionsFor(data.projects),
+    currentUserId: user.id,
+  };
 }
 
 /** Every task assigned to the signed-in user, done ones included (MYTASK-01). */
@@ -31,4 +56,64 @@ export async function getMyTasks(): Promise<TasksOverview> {
   const { id } = (await requireSession()).user;
   const mine = tasksInUnarchivedProjects(data.tasks, data.projects).filter((t) => t.assigneeId === id);
   return { today: data.today, rows: toRows(mine, data) };
+}
+
+// ── Task detail ──────────────────────────────────────────────────────────────
+
+export type TaskDetail = {
+  today: CalendarDate;
+  now: Date;
+  row: TaskRow;
+  creator: Member | null;
+  /** This task's history, newest first. */
+  activity: { event: ActivityEvent; actor: Member | null }[];
+  /** Projects a task can be moved to (not archived, plus its current one). */
+  projectOptions: Pick<Project, "id" | "name">[];
+  members: Member[];
+  /** UI hint only; the delete action re-checks. Creator, owner or admin. */
+  canDelete: boolean;
+};
+
+const TASK_ACTIVITY_LIMIT = 20;
+
+/** Projects new or edited tasks can be filed under: everything not archived. */
+export function projectOptionsFor(projects: Project[], includeId?: string): Pick<Project, "id" | "name">[] {
+  return projects
+    .filter((p) => p.status !== "archived" || p.id === includeId)
+    .map(({ id, name }) => ({ id, name }))
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+/** One task, or the 404 page (another workspace's task is a 404 too). */
+export async function getTaskDetail(id: string): Promise<TaskDetail> {
+  if (!z.uuid().safeParse(id).success) notFound();
+  const [data, { user }] = await Promise.all([getWorkspaceData(), requireSession()]);
+  const task = data.tasks.find((t) => t.id === id);
+  if (!task) notFound();
+
+  const supabase = await createClient();
+  const { data: rows, error } = await supabase
+    .from("activities")
+    .select(ACTIVITY_COLUMNS)
+    .eq("workspace_id", data.workspace.id)
+    .eq("task_id", id)
+    .order("created_at", { ascending: false })
+    .limit(TASK_ACTIVITY_LIMIT);
+  if (error) throw new Error(`Could not load task activity: ${error.message}`);
+
+  const memberById = new Map(data.members.map((m) => [m.id, m]));
+  const [row] = toRows([task], data);
+  return {
+    today: data.today,
+    now: data.now,
+    row,
+    creator: task.createdById ? (memberById.get(task.createdById) ?? null) : null,
+    activity: rows.map(toActivity).map((event) => ({
+      event,
+      actor: event.actorId ? (memberById.get(event.actorId) ?? null) : null,
+    })),
+    projectOptions: projectOptionsFor(data.projects, task.projectId),
+    members: data.members,
+    canDelete: user.role !== "member" || task.createdById === user.id,
+  };
 }

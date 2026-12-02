@@ -3,7 +3,7 @@
 -- Data API does: role `authenticated` plus JWT claims carrying their id.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(35);
 
 -- Runs a statement and returns how many rows it changed. RLS doesn't raise an
 -- error when it hides a row from UPDATE/DELETE: the statement just affects 0
@@ -207,6 +207,13 @@ select ok(
       and actor_id = '11111111-0000-4000-8000-00000000000c'
   ),
   'ACT-01: a status change is recorded in the activity log, by the member who made it'
+);
+
+select is(
+  (select description from public.activities
+   where task_id = '44444444-0000-4000-8000-000000000001' and action = 'task_status_changed'),
+  'Moved task “Owner task” to In progress',
+  'Activity text uses readable status labels, not enum values'
 );
 
 -- ═════════════════════════════════════════════════════════════════════════════

@@ -5,7 +5,8 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 
-import { projectFormSchema, toProjectColumns, type ActionResult } from "@/features/projects/schemas";
+import { projectFormSchema, toProjectColumns } from "@/features/projects/schemas";
+import type { ActionResult } from "@/lib/action-result";
 import { requireSession, type SessionContext } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 

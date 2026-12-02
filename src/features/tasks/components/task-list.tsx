@@ -1,4 +1,5 @@
 import { CheckCircle2 } from "lucide-react";
+import Link from "next/link";
 
 import { Card } from "@/components/ui/card";
 import { AssigneeAvatar, DueLabel, PriorityLabel } from "@/features/tasks/components/task-meta";
@@ -43,7 +44,7 @@ export function TaskList({
                     <li
                       key={task.id}
                       className={cn(
-                        "grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3",
+                        "relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-muted/40",
                         showProject
                           ? "md:grid-cols-[minmax(0,1fr)_11rem_6rem_7.5rem_1.75rem]"
                           : "md:grid-cols-[minmax(0,1fr)_6rem_7.5rem_1.75rem]",
@@ -51,9 +52,16 @@ export function TaskList({
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         {done && <CheckCircle2 aria-label="Done" className="size-4 shrink-0 text-primary" />}
-                        <span className={cn("truncate text-sm", done && "text-muted-foreground line-through decoration-muted-foreground/50")}>
+                        {/* Stretched link: the whole row opens the task (one announced link). */}
+                        <Link
+                          href={`/tasks/${task.id}`}
+                          className={cn(
+                            "truncate text-sm outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring/50",
+                            done && "text-muted-foreground line-through decoration-muted-foreground/50",
+                          )}
+                        >
                           {task.title}
-                        </span>
+                        </Link>
                       </div>
                       {showProject && (
                         <span className="hidden truncate text-xs text-muted-foreground md:block">{project.name}</span>

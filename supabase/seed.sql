@@ -200,7 +200,7 @@ select
   case when a.task is null then null else ('d0000000-0000-4000-8000-0000000000' || lpad(a.task::text, 2, '0'))::uuid end,
   a.description, a.metadata::jsonb, now() - make_interval(mins => a.minutes_ago)
 from (values
-  (3, 'task_status_changed',   'task',    1, 5,    'Moved task “Design homepage” to in_review', '{"from": "in_progress", "to": "in_review"}', 120),
+  (3, 'task_status_changed',   'task',    1, 5,    'Moved task “Design homepage” to In review', '{"from": "in_progress", "to": "in_review"}', 120),
   (2, 'comment_added',         'comment', 2, 13,   'Commented on “Logo concepts”', '{}', 300),
   (2, 'task_assigned',         'task',    2, 15,   'Assigned task “Brand guidelines”', '{}', 1560),
   (5, 'task_completed',        'task',    3, 17,   'Completed task “Audience research”', '{}', 2880),
@@ -221,7 +221,7 @@ insert into public.notifications (workspace_id, user_id, type, title, message, e
    'New task assigned to you', '“Client presentation” is now yours.', 'task', 'd0000000-0000-4000-8000-000000000014',
    now() - interval '3 days', now() - interval '4 days'),
   ('b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 'task_status_changed',
-   'Task status changed', '“Design homepage” moved to in_review.', 'task', 'd0000000-0000-4000-8000-000000000005',
+   'Task status changed', '“Design homepage” moved to In review.', 'task', 'd0000000-0000-4000-8000-000000000005',
    null, now() - interval '2 hours');
 
 select set_config('taskflow.bulk_load', '', false);

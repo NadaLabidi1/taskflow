@@ -63,8 +63,3 @@ export function toProjectColumns(values: z.output<typeof projectFormSchema>) {
     color: orNull(values.color),
   };
 }
-
-/** Uniform result for every mutation, so forms handle errors one way. */
-export type ActionResult<T = undefined> =
-  | { ok: true; data: T }
-  | { ok: false; error: string; fieldErrors?: Partial<Record<string, string[]>> };

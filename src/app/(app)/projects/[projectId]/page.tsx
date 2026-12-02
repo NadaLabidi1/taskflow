@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
-import { ArrowLeft, ListChecks } from "lucide-react";
+import { ArrowLeft, ListChecks, Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { MemberAvatar } from "@/components/member-avatar";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PROJECT_COLOR_CLASSES } from "@/features/projects/colors";
 import { ProjectActions } from "@/features/projects/components/project-actions";
 import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
 import { getProjectDetail, type ProjectDetail } from "@/features/projects/queries";
+import { TaskFormDialog } from "@/features/tasks/components/task-form-dialog";
 import { TaskList } from "@/features/tasks/components/task-list";
 import { formatCalendarDate, formatTimeAgo } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -57,7 +59,7 @@ function ProjectActivity({ items, now }: { items: ProjectDetail["activity"]; now
 
 async function ProjectContent({ params }: { params: PageProps<"/projects/[projectId]">["params"] }) {
   const { projectId } = await params;
-  const { summary, tasks, activity, members, canManage, today, now } = await getProjectDetail(projectId);
+  const { summary, tasks, activity, members, projectOptions, canManage, today, now } = await getProjectDetail(projectId);
   const { project, owner, totalTasks, doneTasks, openTasks, overdueTasks, progress } = summary;
   const percent = Math.round(progress * 100);
 
@@ -128,9 +130,23 @@ async function ProjectContent({ params }: { params: PageProps<"/projects/[projec
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <section aria-labelledby="project-tasks" className="min-w-0 space-y-3">
-          <h2 id="project-tasks" className="font-heading text-base font-medium">
-            Tasks
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="project-tasks" className="font-heading text-base font-medium">
+              Tasks
+            </h2>
+            {/* Any member can add tasks (approved permission model). */}
+            <TaskFormDialog
+              projects={projectOptions}
+              members={members}
+              defaultProjectId={project.id}
+              trigger={
+                <Button variant="outline" size="sm">
+                  <Plus aria-hidden />
+                  Add task
+                </Button>
+              }
+            />
+          </div>
           {tasks.length === 0 ? (
             <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-center">
               <ListChecks aria-hidden className="size-5 text-muted-foreground" />
