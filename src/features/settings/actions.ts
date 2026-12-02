@@ -61,7 +61,8 @@ export async function renameWorkspace(values: unknown): Promise<ActionResult> {
 export async function changePassword(values: unknown): Promise<ActionResult> {
   const parsed = resetPasswordSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error);
-  await requireAuthUser();
+  const user = await requireAuthUser();
+  if (user.isGuest) return { ok: false, error: "Guest sessions don't have a password. Create an account instead." };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });

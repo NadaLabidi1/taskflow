@@ -27,27 +27,39 @@ export type AuthUser = {
   initials: string;
   /** IANA timezone from the profile. Decides what "today" means for them. */
   timeZone: string;
+  /** A guest session ("Try the demo"): no email or password, gone after 24 hours. */
+  isGuest: boolean;
 };
 
 /** The signed-in person as a member of their current workspace. */
-export type SessionUser = Member & { timeZone: string };
+export type SessionUser = Member & { timeZone: string; isGuest: boolean };
 
 export type SessionContext = { user: SessionUser; workspace: Workspace };
 
-/** The verified user id, or null when signed out. Does not redirect. */
-export const getUserId = cache(async (): Promise<string | null> => {
+/** The verified token's claims, or null when signed out. Does not redirect. */
+const getClaims = cache(async () => {
   // Identity is per request, never part of a prerendered shell. Saying so
   // explicitly also stops Next.js from flagging the clock reads supabase-js
   // makes while checking token expiry (Cache Components prerendering).
   await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  return data?.claims?.sub ?? null;
+  return data?.claims ?? null;
 });
+
+/** The verified user id, or null when signed out. Does not redirect. */
+export const getUserId = cache(async (): Promise<string | null> => (await getClaims())?.sub ?? null);
+
+/** Whether this is a guest session (anonymous sign-in), from the verified token. */
+export const isGuestSession = cache(async (): Promise<boolean> => (await getClaims())?.is_anonymous === true);
 
 export type MembershipSummary = { role: WorkspaceRole; workspace: Workspace };
 
-type Identity = { user: AuthUser; currentWorkspaceId: string | null; memberships: MembershipSummary[] };
+type Identity = {
+  user: Omit<AuthUser, "isGuest">;
+  currentWorkspaceId: string | null;
+  memberships: MembershipSummary[];
+};
 
 /**
  * Everything about "who is this and where do they work", in ONE round trip:
@@ -61,7 +73,7 @@ const loadIdentity = cache(async (userId: string): Promise<Identity | null> => {
   const { data: profile, error } = await supabase
     .from("profiles")
     .select(
-      "id, email, full_name, job_title, avatar_url, time_zone, current_workspace_id, memberships:workspace_members (role, joined_at, workspace:workspaces (id, name))",
+      "id, email, full_name, job_title, avatar_url, time_zone, current_workspace_id, memberships:workspace_members (role, joined_at, workspace:workspaces (id, name, is_demo))",
     )
     .eq("id", userId)
     .order("joined_at", { referencedTable: "memberships", ascending: true })
@@ -80,7 +92,9 @@ const loadIdentity = cache(async (userId: string): Promise<Identity | null> => {
       timeZone: profile.time_zone,
     },
     currentWorkspaceId: profile.current_workspace_id,
-    memberships: profile.memberships.flatMap(({ role, workspace }) => (workspace ? [{ role, workspace }] : [])),
+    memberships: profile.memberships.flatMap(({ role, workspace }) =>
+      workspace ? [{ role, workspace: { id: workspace.id, name: workspace.name, isDemo: workspace.is_demo } }] : [],
+    ),
   };
 });
 
@@ -92,7 +106,7 @@ export const requireAuthUser = cache(async (): Promise<AuthUser> => {
   // A valid token for an account that no longer exists (deleting a user
   // doesn't revoke tokens already issued). Treat it as signed out.
   if (!identity) redirect("/auth/signout");
-  return identity.user;
+  return { ...identity.user, isGuest: await isGuestSession() };
 });
 
 /** Every workspace the user belongs to, oldest membership first. */
@@ -114,7 +128,8 @@ export const getMembership = cache(async (userId: string): Promise<MembershipSum
 
 /**
  * The signed-in user and their workspace. Redirects to /login when signed
- * out, and to /onboarding when they don't have a workspace yet (WORK-01).
+ * out, and to /onboarding when they don't have a workspace yet (WORK-01; a
+ * guest whose demo is gone gets the option to start a new one there).
  */
 export const requireSession = cache(async (): Promise<SessionContext> => {
   const authUser = await requireAuthUser();
@@ -131,7 +146,8 @@ export const requireSession = cache(async (): Promise<SessionContext> => {
       avatarUrl: authUser.avatarUrl,
       initials: authUser.initials,
       timeZone: authUser.timeZone,
+      isGuest: authUser.isGuest,
     },
-    workspace: { id: membership.workspace.id, name: membership.workspace.name },
+    workspace: membership.workspace,
   };
 });
