@@ -50,12 +50,23 @@ export async function getTasksPageData(): Promise<TasksPageData> {
   };
 }
 
+export type MyTasksPageData = TasksOverview & {
+  projectOptions: Pick<Project, "id" | "name">[];
+  members: Member[];
+  currentUserId: string;
+};
+
 /** Every task assigned to the signed-in user, done ones included (MYTASK-01). */
-export async function getMyTasks(): Promise<TasksOverview> {
-  const data = await getWorkspaceData();
-  const { id } = (await requireSession()).user;
-  const mine = tasksInUnarchivedProjects(data.tasks, data.projects).filter((t) => t.assigneeId === id);
-  return { today: data.today, rows: toRows(mine, data) };
+export async function getMyTasksPageData(): Promise<MyTasksPageData> {
+  const [data, { user }] = await Promise.all([getWorkspaceData(), requireSession()]);
+  const mine = tasksInUnarchivedProjects(data.tasks, data.projects).filter((t) => t.assigneeId === user.id);
+  return {
+    today: data.today,
+    rows: toRows(mine, data),
+    projectOptions: projectOptionsFor(data.projects),
+    members: data.members,
+    currentUserId: user.id,
+  };
 }
 
 // ── Task detail ──────────────────────────────────────────────────────────────

@@ -79,7 +79,13 @@ async function TasksContent({ searchParams }: { searchParams: PageProps<"/tasks"
           {rows.length === 0 && projectOptions.length > 0 && newTask}
         </div>
       ) : filters.view === "board" ? (
-        <TaskBoard rows={shown} today={today} />
+        <TaskBoard
+          rows={shown}
+          today={today}
+          projects={projectOptions}
+          members={members}
+          defaultProjectId={filters.project !== "all" ? filters.project : undefined}
+        />
       ) : (
         <TaskList rows={shown} today={today} />
       )}

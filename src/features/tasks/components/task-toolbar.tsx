@@ -59,20 +59,42 @@ export function TaskToolbar({
   filters,
   members,
   projects,
+  basePath = "/tasks",
+  keep = {},
+  showAssignee = true,
+  showDue = true,
+  showViewSwitch = true,
 }: {
   filters: TaskFilters;
   members: Member[];
   projects: ProjectOption[];
+  /** The page the form submits to. */
+  basePath?: "/tasks" | "/my-tasks";
+  /** Other URL parameters the page owns (e.g. My Tasks' ?show=), kept across submits. */
+  keep?: Record<string, string>;
+  showAssignee?: boolean;
+  showDue?: boolean;
+  showViewSwitch?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const submit = () => formRef.current?.requestSubmit();
-  const viewHref = (view: TaskView) => `/tasks${taskFiltersToSearch({ ...filters, view })}`;
+  // Appends the page's own parameters to a filter query string.
+  const withKeep = (search: string) => {
+    const params = new URLSearchParams(search);
+    for (const [key, value] of Object.entries(keep)) params.set(key, value);
+    const query = params.toString();
+    return `${basePath}${query ? `?${query}` : ""}`;
+  };
+  const viewHref = (view: TaskView) => withKeep(taskFiltersToSearch({ ...filters, view }));
 
   return (
     <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-      <Form ref={formRef} action="/tasks" role="search" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      <Form ref={formRef} action={basePath} role="search" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         {filters.status !== "all" && <input type="hidden" name="status" value={filters.status} />}
         {filters.view !== "list" && <input type="hidden" name="view" value={filters.view} />}
+        {Object.entries(keep).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
 
         <div className="relative sm:w-56">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -98,6 +120,7 @@ export function TaskToolbar({
           ))}
         </FilterSelect>
 
+        {showAssignee && (
         <FilterSelect id="task-filter-assignee" label="Assignee" name="assignee" value={filters.assignee} onChange={submit}>
           <option value="all">Anyone</option>
           <option value="me">Assigned to me</option>
@@ -108,6 +131,7 @@ export function TaskToolbar({
             </option>
           ))}
         </FilterSelect>
+        )}
 
         <FilterSelect id="task-filter-priority" label="Priority" name="priority" value={filters.priority} onChange={submit}>
           <option value="all">Any priority</option>
@@ -118,13 +142,15 @@ export function TaskToolbar({
           ))}
         </FilterSelect>
 
-        <FilterSelect id="task-filter-due" label="Due date" name="due" value={filters.due} onChange={submit}>
-          {Object.entries(DUE_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </FilterSelect>
+        {showDue && (
+          <FilterSelect id="task-filter-due" label="Due date" name="due" value={filters.due} onChange={submit}>
+            {Object.entries(DUE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </FilterSelect>
+        )}
 
         <FilterSelect id="task-filter-sort" label="Sort by" name="sort" value={filters.sort} onChange={submit}>
           {Object.entries(SORT_LABELS).map(([value, label]) => (
@@ -140,7 +166,7 @@ export function TaskToolbar({
 
         {hasActiveTaskFilters(filters) && (
           <Link
-            href={`/tasks${taskFiltersToSearch({ ...DEFAULT_TASK_FILTERS, view: filters.view })}`}
+            href={withKeep(taskFiltersToSearch({ ...DEFAULT_TASK_FILTERS, view: filters.view }))}
             className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground"
           >
             <X aria-hidden className="size-4" />
@@ -149,6 +175,7 @@ export function TaskToolbar({
         )}
       </Form>
 
+      {showViewSwitch && (
       <nav aria-label="Task layout" className="inline-flex w-fit shrink-0 rounded-lg bg-muted p-0.5">
         {(
           [
@@ -173,6 +200,7 @@ export function TaskToolbar({
           </Link>
         ))}
       </nav>
+      )}
     </div>
   );
 }

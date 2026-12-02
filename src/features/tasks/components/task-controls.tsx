@@ -20,21 +20,31 @@ import { Button } from "@/components/ui/button";
 import { deleteTask, updateTaskStatus } from "@/features/tasks/actions";
 import { TaskFormDialog, type ProjectOption } from "@/features/tasks/components/task-form-dialog";
 import { TASK_STATUS_LABELS } from "@/lib/labels";
+import { cn } from "@/lib/utils";
 import { TASK_STATUSES, type Member, type Task, type TaskStatus } from "@/types/domain";
 
 /**
  * TASK-04: change status in one step. Optimistic: the select shows the new
  * value at once and snaps back with a message if the server refuses.
  */
-export function TaskStatusSelect({ task, id = "task-status-quick" }: { task: Task; id?: string }) {
+export function TaskStatusSelect({
+  task,
+  id = "task-status-quick",
+  compact = false,
+}: {
+  task: Task;
+  id?: string;
+  /** In a list row: no visible label (screen readers still get one), smaller. */
+  compact?: boolean;
+}) {
   const [status, setStatus] = useState<TaskStatus>(task.status);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-xs text-muted-foreground">
-        Status
+    <div className={cn("grid gap-1.5", compact && "relative z-10")}>
+      <label htmlFor={id} className={compact ? "sr-only" : "text-xs text-muted-foreground"}>
+        {compact ? `Status of “${task.title}”` : "Status"}
       </label>
       <NativeSelect
         id={id}
@@ -54,7 +64,7 @@ export function TaskStatusSelect({ task, id = "task-status-quick" }: { task: Tas
             }
           });
         }}
-        className="w-full max-w-44"
+        className={compact ? "w-full [&_select]:h-7 [&_select]:text-xs" : "w-full max-w-44"}
       >
         {TASK_STATUSES.map((value) => (
           <option key={value} value={value}>
