@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent skills installed into the project (tooling, not app code).
+    ".agents/**",
   ]),
 ]);
 
