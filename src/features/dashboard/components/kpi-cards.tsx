@@ -93,12 +93,16 @@ export function KpiCards({ kpis }: { kpis: DashboardKpis }) {
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             {stat.alert && <AlertTriangle aria-hidden className="size-3.5 text-destructive" />}
             {/* Stretched link: the whole cell opens the filtered list. */}
+            {/* The name says the number too ("Overdue tasks: 3. Show them"):
+                the big figure below is aria-hidden to avoid reading it twice.
+                An aria-label, not an sr-only span, which browsers join to
+                the label with a stray space ("Overdue tasks : 3"). */}
             <Link
               href={stat.href}
+              aria-label={`${stat.label}: ${stat.value}. Show them`}
               className="outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
             >
               {stat.label}
-              <span className="sr-only">: {stat.value}. Show them</span>
             </Link>
           </p>
           <p

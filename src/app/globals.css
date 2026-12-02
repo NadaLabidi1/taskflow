@@ -89,7 +89,9 @@
   --muted-foreground: oklch(0.528 0 0); /* #6b6b6b */
   --accent: oklch(0.955 0 0);
   --accent-foreground: oklch(0.178 0 0);
-  --destructive: oklch(0.577 0.215 27.3);
+  /* Darker than stock so red text passes WCAG AA (4.5:1) on its own 10% tint
+     (error messages, Delete buttons): 5.1:1 there, 6.1:1 on white. */
+  --destructive: oklch(0.52 0.2 27.3);
 
   --border: oklch(0.922 0 0);
   --input: oklch(0.88 0 0);
@@ -137,7 +139,8 @@
   --muted-foreground: oklch(0.71 0 0);
   --accent: oklch(0.27 0 0);
   --accent-foreground: oklch(0.97 0 0);
-  --destructive: oklch(0.69 0.17 22.2);
+  /* Light enough for AA on its 20% tint over the card (4.9:1), 6.7:1 on the card. */
+  --destructive: oklch(0.72 0.17 22.2);
 
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 14%);

@@ -14,6 +14,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Agent skills installed into the project (tooling, not app code).
     ".agents/**",
+    // Playwright output (generated reports and traces).
+    "playwright-report/**",
+    "test-results/**",
+    "blob-report/**",
   ]),
 ]);
 

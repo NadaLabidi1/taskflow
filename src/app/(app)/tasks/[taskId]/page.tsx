@@ -14,12 +14,13 @@ import { formatCalendarDate, formatTimeAgo } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Task" };
 
+/** One read-only fact: its own little <dl>, so the editable Status control can sit beside it in the same grid. */
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-1">
+    <dl className="grid gap-1">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="flex min-h-7 items-center gap-2 text-sm">{children}</dd>
-    </div>
+    </dl>
   );
 }
 
@@ -74,7 +75,7 @@ async function TaskContent({ params }: { params: PageProps<"/tasks/[taskId]">["p
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
           <Card className="px-5 py-5">
-            <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <div className="grid">
                 {/* Keyed by status so a change made elsewhere resets the select. */}
                 <TaskStatusSelect key={task.status} task={task} />
@@ -96,7 +97,7 @@ async function TaskContent({ params }: { params: PageProps<"/tasks/[taskId]">["p
                   "No due date"
                 )}
               </Detail>
-            </dl>
+            </div>
           </Card>
 
           <section aria-labelledby="task-description" className="space-y-2">

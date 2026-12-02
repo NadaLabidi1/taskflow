@@ -43,3 +43,9 @@ next-env.d.ts
 
 # agent skills installed into the project (tooling, ~39 MB)
 /.agents/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

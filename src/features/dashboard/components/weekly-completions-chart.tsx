@@ -28,7 +28,9 @@ export function WeeklyCompletionsChart({ data }: { data: WeeklyCompletion[] }) {
   return (
     <>
       <ChartContainer config={chartConfig} className="aspect-auto h-56 w-full" aria-hidden>
-        <BarChart data={rows} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
+        {/* No keyboard layer: the chart is hidden from assistive tech, so it
+            mustn't take focus either; the table below is the accessible view. */}
+        <BarChart data={rows} margin={{ top: 8, right: 4, left: -16, bottom: 0 }} accessibilityLayer={false}>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
           <XAxis
             dataKey="label"
