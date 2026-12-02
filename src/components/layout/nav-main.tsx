@@ -8,6 +8,7 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
@@ -18,7 +19,7 @@ import { findNavItem, navSections } from "@/config/navigation";
 // It imports the nav config directly instead of receiving it as props,
 // because icon components are functions — and functions can't be passed
 // from a Server Component to a Client Component.
-export function NavMain() {
+export function NavMain({ badges = {} }: { badges?: Partial<Record<string, number>> }) {
   const pathname = usePathname();
   const activeHref = findNavItem(pathname)?.href;
   const { isMobile, setOpenMobile } = useSidebar();
@@ -51,7 +52,15 @@ export function NavMain() {
                     >
                       <item.icon aria-hidden />
                       <span>{item.title}</span>
+                      {badges[item.href] ? (
+                        <span className="sr-only">, {badges[item.href]} unread</span>
+                      ) : null}
                     </SidebarMenuButton>
+                    {badges[item.href] ? (
+                      <SidebarMenuBadge aria-hidden className="bg-primary text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-active/menu-button:text-primary-foreground">
+                        {badges[item.href]! > 99 ? "99+" : badges[item.href]}
+                      </SidebarMenuBadge>
+                    ) : null}
                   </SidebarMenuItem>
                 );
               })}

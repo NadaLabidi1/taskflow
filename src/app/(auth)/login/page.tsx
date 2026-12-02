@@ -21,6 +21,13 @@ async function LoginFormWithParams({ searchParams }: { searchParams: PageProps<"
   return <LoginForm next={next} notice={notice} />;
 }
 
+/** "Create an account" keeps ?next= (e.g. an invitation link). */
+async function SignupLink({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+  const { next } = await searchParams;
+  const safe = typeof next === "string" ? safeNextPath(next, "") : "";
+  return <AuthLink href={safe ? `/signup?next=${encodeURIComponent(safe)}` : "/signup"}>Create an account</AuthLink>;
+}
+
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthCard
@@ -28,7 +35,10 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       description="Welcome back. Pick up where your team left off."
       footer={
         <>
-          New to TaskFlow? <AuthLink href="/signup">Create an account</AuthLink>
+          New to TaskFlow?{" "}
+          <Suspense fallback={<AuthLink href="/signup">Create an account</AuthLink>}>
+            <SignupLink searchParams={searchParams} />
+          </Suspense>
         </>
       }
     >

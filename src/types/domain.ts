@@ -84,6 +84,18 @@ export type Task = {
   completedAt: Timestamp | null;
 };
 
+// ── Comments (PRD §9.11) ─────────────────────────────────────────────────────
+
+export type Comment = {
+  id: string;
+  taskId: Task["id"];
+  /** Null if the author's account was deleted. */
+  authorId: Member["id"] | null;
+  content: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+};
+
 // ── Activity (PRD §9.12) ─────────────────────────────────────────────────────
 
 export const ACTIVITY_ACTIONS = [
@@ -117,5 +129,22 @@ export type ActivityEvent = {
   /** Snapshot written at the time ("Completed task “Logo concepts”"), still
    *  meaningful after the task is renamed or deleted. */
   description: string;
+  createdAt: Timestamp;
+};
+
+// ── Notifications (PRD §9.13) ────────────────────────────────────────────────
+
+export const NOTIFICATION_TYPES = ["task_assigned", "task_due_soon", "task_overdue", "task_status_changed"] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+export type Notification = {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  entityType: ActivityEntityType | null;
+  entityId: string | null;
+  /** Null while unread. */
+  readAt: Timestamp | null;
   createdAt: Timestamp;
 };

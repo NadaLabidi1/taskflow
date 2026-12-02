@@ -66,7 +66,9 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
 
 // ── Sign up ──────────────────────────────────────────────────────────────────
 export async function signup(_prev: FormState, formData: FormData): Promise<FormState> {
-  const raw = formValues(formData, ["fullName", "email", "password", "timeZone"] as const);
+  const raw = formValues(formData, ["fullName", "email", "password", "timeZone", "next"] as const);
+  // Where to go after signing up: an invitation link, or onboarding by default.
+  const next = safeNextPath(raw.next, "/onboarding");
   const parsed = signupSchema.safeParse(raw);
   if (!parsed.success) return invalid(parsed.error, { fullName: raw.fullName, email: raw.email });
 
@@ -79,7 +81,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
       // Profile display fields, copied into public.profiles by a database trigger.
       data: { full_name: fullName, time_zone: timeZone },
       // Where the confirmation email's link lands (when confirmation is on).
-      emailRedirectTo: `${siteUrl()}/auth/confirm?next=/onboarding`,
+      emailRedirectTo: `${siteUrl()}/auth/confirm?next=${encodeURIComponent(next)}`,
     },
   });
   if (error) return { error: authErrorMessage(error), values: { fullName, email } };
@@ -87,7 +89,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
   // Email confirmation off (local dev): signed in already, go set up a workspace.
   if (data.session) {
     revalidatePath("/", "layout");
-    redirect("/onboarding");
+    redirect(next);
   }
   // Confirmation on: no session until they click the link.
   return { success: `We sent a confirmation link to ${email}. Open it to finish creating your account.` };

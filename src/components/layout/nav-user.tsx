@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
+import { Building2, ChevronsUpDown, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
 import { useTransition } from "react";
 
@@ -20,8 +20,10 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { WORKSPACE_ROLE_LABELS } from "@/lib/labels";
 import { signOut } from "@/features/auth/actions";
+import { switchWorkspace } from "@/features/team/actions";
 import type { SessionUser } from "@/lib/auth/session";
 import { isThemePreference } from "@/lib/theme";
+import type { Workspace } from "@/types/domain";
 
 const THEME_OPTIONS = [
   { value: "light", label: "Light", icon: Sun },
@@ -31,7 +33,18 @@ const THEME_OPTIONS = [
 
 // Client Component: the menu opens on click and the theme switch reads the
 // browser. The user arrives as plain props from the server.
-export function NavUser({ user, workspaceName }: { user: SessionUser; workspaceName: string }) {
+export function NavUser({
+  user,
+  workspace,
+  workspaces,
+}: {
+  user: SessionUser;
+  workspace: Workspace;
+  /** Every workspace the user belongs to; a switcher appears when there are several. */
+  workspaces: Workspace[];
+}) {
+  const workspaceName = workspace.name;
+  const [switching, startSwitch] = useTransition();
   const { preference, setPreference } = useTheme();
   const { isMobile } = useSidebar();
   const subtitle = user.jobTitle ?? WORKSPACE_ROLE_LABELS[user.role];
@@ -79,6 +92,30 @@ export function NavUser({ user, workspaceName }: { user: SessionUser; workspaceN
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+
+            {workspaces.length > 1 && (
+              <>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Workspace</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={workspace.id}
+                    onValueChange={(value) => {
+                      if (typeof value === "string" && value !== workspace.id) {
+                        startSwitch(() => switchWorkspace(value).then(() => undefined));
+                      }
+                    }}
+                  >
+                    {workspaces.map((w) => (
+                      <DropdownMenuRadioItem key={w.id} value={w.id} disabled={switching}>
+                        <Building2 aria-hidden />
+                        <span className="truncate">{w.name}</span>
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+              </>
+            )}
 
             <DropdownMenuGroup>
               <DropdownMenuLabel>Theme</DropdownMenuLabel>

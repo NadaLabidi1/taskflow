@@ -103,20 +103,23 @@ export async function getProjectDetail(id: string): Promise<ProjectDetail> {
   // Not a UUID: it can't exist, and Postgres would reject the query anyway.
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [data, { user }] = await Promise.all([getWorkspaceData(), requireSession()]);
+  // The project's own history only needs the workspace id (from the session):
+  // fetch it alongside the workspace data rather than after it. (The
+  // workspace feed only holds the latest events, hence a separate query.)
+  const { user, workspace } = await requireSession();
+  const supabase = await createClient();
+  const [data, { data: rows, error }] = await Promise.all([
+    getWorkspaceData(),
+    supabase
+      .from("activities")
+      .select(ACTIVITY_COLUMNS)
+      .eq("workspace_id", workspace.id)
+      .eq("project_id", id)
+      .order("created_at", { ascending: false })
+      .limit(PROJECT_ACTIVITY_LIMIT),
+  ]);
   const project = data.projects.find((p) => p.id === id);
   if (!project) notFound();
-
-  // The workspace feed only holds the latest events; a project's own history
-  // needs its own query.
-  const supabase = await createClient();
-  const { data: rows, error } = await supabase
-    .from("activities")
-    .select(ACTIVITY_COLUMNS)
-    .eq("workspace_id", data.workspace.id)
-    .eq("project_id", id)
-    .order("created_at", { ascending: false })
-    .limit(PROJECT_ACTIVITY_LIMIT);
   if (error) throw new Error(`Could not load project activity: ${error.message}`);
 
   const memberById = new Map(data.members.map((m) => [m.id, m]));

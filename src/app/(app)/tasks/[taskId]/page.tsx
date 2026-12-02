@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { MemberAvatar } from "@/components/member-avatar";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TaskComments } from "@/features/comments/components/task-comments";
 import { TaskActions, TaskStatusSelect } from "@/features/tasks/components/task-controls";
 import { AssigneeAvatar, DueLabel, PriorityLabel } from "@/features/tasks/components/task-meta";
 import { getTaskDetail, type TaskDetail } from "@/features/tasks/queries";
@@ -48,7 +49,7 @@ function TaskActivity({ items, now }: { items: TaskDetail["activity"]; now: Date
 
 async function TaskContent({ params }: { params: PageProps<"/tasks/[taskId]">["params"] }) {
   const { taskId } = await params;
-  const { row, creator, activity, projectOptions, members, canDelete, today, now } = await getTaskDetail(taskId);
+  const { row, creator, activity, comments, projectOptions, members, canDelete, today, now } = await getTaskDetail(taskId);
   const { task, project, assignee, isOverdue } = row;
   const done = task.status === "done";
 
@@ -108,6 +109,16 @@ async function TaskContent({ params }: { params: PageProps<"/tasks/[taskId]">["p
             ) : (
               <p className="text-sm text-muted-foreground">No description.</p>
             )}
+          </section>
+
+          <section aria-labelledby="task-comments" className="space-y-3">
+            <h2 id="task-comments" className="font-heading text-base font-medium">
+              Comments{" "}
+              <span className="text-sm font-normal text-muted-foreground tabular-nums">{comments.length}</span>
+            </h2>
+            <Card className="px-4 py-4">
+              <TaskComments taskId={task.id} items={comments} now={now} />
+            </Card>
           </section>
 
           <p className="text-xs text-muted-foreground">

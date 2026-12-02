@@ -7,10 +7,10 @@ import { toRows, type TaskRow } from "@/features/tasks/rows";
 import { isCompleted, tasksInUnarchivedProjects } from "@/lib/business-rules";
 import { addDays, toCalendarDate } from "@/lib/dates";
 import { requireSession } from "@/lib/auth/session";
-import { ACTIVITY_COLUMNS, toActivity } from "@/features/workspace/mappers";
+import { ACTIVITY_COLUMNS, COMMENT_COLUMNS, toActivity, toComment } from "@/features/workspace/mappers";
 import { getWorkspaceData } from "@/features/workspace/queries";
 import { createClient } from "@/lib/supabase/server";
-import type { ActivityEvent, CalendarDate, Member, Project } from "@/types/domain";
+import type { ActivityEvent, CalendarDate, Comment, Member, Project } from "@/types/domain";
 
 export type { TaskRow };
 
@@ -78,6 +78,8 @@ export type TaskDetail = {
   creator: Member | null;
   /** This task's history, newest first. */
   activity: { event: ActivityEvent; actor: Member | null }[];
+  /** The comment thread, oldest first (COMMENT-04). */
+  comments: { comment: Comment; author: Member | null; canDelete: boolean }[];
   /** Projects a task can be moved to (not archived, plus its current one). */
   projectOptions: Pick<Project, "id" | "name">[];
   members: Member[];
@@ -98,19 +100,30 @@ export function projectOptionsFor(projects: Project[], includeId?: string): Pick
 /** One task, or the 404 page (another workspace's task is a 404 too). */
 export async function getTaskDetail(id: string): Promise<TaskDetail> {
   if (!z.uuid().safeParse(id).success) notFound();
-  const [data, { user }] = await Promise.all([getWorkspaceData(), requireSession()]);
+  // The task's own history and comments only need the workspace id, which the
+  // session already has: fetch them alongside the workspace data, not after.
+  const { user, workspace } = await requireSession();
+  const supabase = await createClient();
+  const [data, { data: rows, error }, { data: commentRows, error: commentError }] = await Promise.all([
+    getWorkspaceData(),
+    supabase
+      .from("activities")
+      .select(ACTIVITY_COLUMNS)
+      .eq("workspace_id", workspace.id)
+      .eq("task_id", id)
+      .order("created_at", { ascending: false })
+      .limit(TASK_ACTIVITY_LIMIT),
+    supabase
+      .from("task_comments")
+      .select(COMMENT_COLUMNS)
+      .eq("workspace_id", workspace.id)
+      .eq("task_id", id)
+      .order("created_at", { ascending: true }),
+  ]);
   const task = data.tasks.find((t) => t.id === id);
   if (!task) notFound();
-
-  const supabase = await createClient();
-  const { data: rows, error } = await supabase
-    .from("activities")
-    .select(ACTIVITY_COLUMNS)
-    .eq("workspace_id", data.workspace.id)
-    .eq("task_id", id)
-    .order("created_at", { ascending: false })
-    .limit(TASK_ACTIVITY_LIMIT);
   if (error) throw new Error(`Could not load task activity: ${error.message}`);
+  if (commentError) throw new Error(`Could not load comments: ${commentError.message}`);
 
   const memberById = new Map(data.members.map((m) => [m.id, m]));
   const [row] = toRows([task], data);
@@ -122,6 +135,11 @@ export async function getTaskDetail(id: string): Promise<TaskDetail> {
     activity: rows.map(toActivity).map((event) => ({
       event,
       actor: event.actorId ? (memberById.get(event.actorId) ?? null) : null,
+    })),
+    comments: commentRows.map(toComment).map((comment) => ({
+      comment,
+      author: comment.authorId ? (memberById.get(comment.authorId) ?? null) : null,
+      canDelete: comment.authorId === user.id || user.role !== "member",
     })),
     projectOptions: projectOptionsFor(data.projects, task.projectId),
     members: data.members,

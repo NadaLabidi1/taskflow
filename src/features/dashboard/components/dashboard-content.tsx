@@ -1,6 +1,7 @@
-import { FolderKanban } from "lucide-react";
+import { FolderKanban, FolderPlus, Plus } from "lucide-react";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { KpiCards } from "@/features/dashboard/components/kpi-cards";
 import { ProjectProgressList } from "@/features/dashboard/components/project-progress-list";
@@ -8,7 +9,9 @@ import { RecentActivity } from "@/features/dashboard/components/recent-activity"
 import { StatusBreakdown } from "@/features/dashboard/components/status-breakdown";
 import { UpcomingDeadlines } from "@/features/dashboard/components/upcoming-deadlines";
 import { WeeklyCompletionsChart } from "@/features/dashboard/components/weekly-completions-chart";
-import { getDashboardData } from "@/features/dashboard/queries";
+import { getDashboardData, type DashboardPageData } from "@/features/dashboard/queries";
+import { ProjectFormDialog } from "@/features/projects/components/project-form-dialog";
+import { TaskFormDialog } from "@/features/tasks/components/task-form-dialog";
 
 function Panel({
   title,
@@ -34,6 +37,46 @@ function Panel({
   );
 }
 
+/** PRD §9.3 A: who, when, and the two things you most often start from here. */
+function Welcome({ data }: { data: DashboardPageData }) {
+  const { welcome, canManage, members, projectOptions } = data;
+  return (
+    <section aria-labelledby="welcome" className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h2 id="welcome" className="font-heading text-lg font-medium">
+          {welcome.greeting}, {welcome.firstName}
+        </h2>
+        <p className="text-sm text-muted-foreground">{welcome.dateLabel}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {canManage && (
+          <ProjectFormDialog
+            members={members}
+            trigger={
+              <Button variant={projectOptions.length === 0 ? "default" : "outline"}>
+                <FolderPlus aria-hidden />
+                New project
+              </Button>
+            }
+          />
+        )}
+        {projectOptions.length > 0 && (
+          <TaskFormDialog
+            projects={projectOptions}
+            members={members}
+            trigger={
+              <Button>
+                <Plus aria-hidden />
+                New task
+              </Button>
+            }
+          />
+        )}
+      </div>
+    </section>
+  );
+}
+
 /** A new workspace: explain what will appear here instead of a wall of zeros. */
 function EmptyWorkspace() {
   return (
@@ -56,12 +99,20 @@ function EmptyWorkspace() {
 // it in <Suspense> so the header shows instantly while this streams in.
 export async function DashboardContent() {
   const data = await getDashboardData();
-  if (data.isEmpty) return <EmptyWorkspace />;
+  if (data.isEmpty) {
+    return (
+      <>
+        <Welcome data={data} />
+        <EmptyWorkspace />
+      </>
+    );
+  }
   const now = new Date(data.generatedAt);
   const lastFullWeek = data.weeklyCompletions.at(-2)?.completed ?? 0;
 
   return (
     <>
+      <Welcome data={data} />
       <KpiCards kpis={data.kpis} />
 
       <div className="grid gap-4 lg:grid-cols-3">

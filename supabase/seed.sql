@@ -225,3 +225,7 @@ insert into public.notifications (workspace_id, user_id, type, title, message, e
    null, now() - interval '2 hours');
 
 select set_config('taskflow.bulk_load', '', false);
+
+-- Deadline notifications the hourly job would create (overdue, due soon), so
+-- the demo has them from the start instead of after the next :05.
+select private.generate_deadline_notifications();

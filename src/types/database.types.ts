@@ -53,17 +53,23 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"job_title": string | null,"time_zone": string,"updated_at": string
+                    "avatar_url": string | null,"created_at": string,"current_workspace_id": string | null,"email": string,"full_name": string,"id": string,"job_title": string | null,"time_zone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"created_at"?: string,"email": string,"full_name"?: string,"id": string,"job_title"?: string | null,"time_zone"?: string,"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"current_workspace_id"?: string | null,"email": string,"full_name"?: string,"id": string,"job_title"?: string | null,"time_zone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_url"?: string | null,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"job_title"?: string | null,"time_zone"?: string,"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"current_workspace_id"?: string | null,"email"?: string,"full_name"?: string,"id"?: string,"job_title"?: string | null,"time_zone"?: string,"updated_at"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "profiles_current_workspace_id_fkey"
+      columns: ["current_workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"projects": {
                   Row: {
@@ -155,6 +161,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"workspace_invitations": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"role": Database["public"]['Enums']["workspace_role"],"token": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"role"?: Database["public"]['Enums']["workspace_role"],"token"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"role"?: Database["public"]['Enums']["workspace_role"],"token"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workspace_invitations_accepted_by_fkey"
+      columns: ["accepted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "workspace_invitations_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "workspace_invitations_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"workspace_members": {
                   Row: {
                     "id": string,"joined_at": string,"role": Database["public"]['Enums']["workspace_role"],"user_id": string,"workspace_id": string
@@ -207,8 +245,16 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_workspace":
+            "accept_invitation":
+{ Args: { "invite_token": string }; Returns: string
+                           },
+"create_workspace":
 { Args: { "workspace_name": string }; Returns: string
+                           },
+"get_invitation":
+{ Args: { "invite_token": string }; Returns: {
+              "email": string,"role": Database["public"]['Enums']["workspace_role"],"status": string,"workspace_name": string
+            }[]
                            }
           }
           Enums: {

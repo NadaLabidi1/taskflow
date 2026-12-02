@@ -71,3 +71,23 @@ export function formatTimeAgo(at: Timestamp, now: Date): string {
   if (abs < 86_400) return relativeFormat.format(Math.round(seconds / 3600), "hour");
   return relativeFormat.format(Math.round(seconds / 86_400), "day");
 }
+
+/** "Good morning" / "Good afternoon" / "Good evening" for the hour in a time zone. */
+export function greetingFor(now: Date, timeZone: string = DEFAULT_TIME_ZONE): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone }).format(now),
+  );
+  if (hour < 5 || hour >= 18) return "Good evening";
+  if (hour < 12) return "Good morning";
+  return "Good afternoon";
+}
+
+/** "Wednesday, December 2" for a calendar date. */
+export function formatLongDate(date: CalendarDate): string {
+  return new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(toUtcMidnight(date));
+}

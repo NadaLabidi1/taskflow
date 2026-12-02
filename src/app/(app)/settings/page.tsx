@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PasswordForm, ProfileForm, WorkspaceForm } from "@/features/settings/components/settings-forms";
 import { ThemeChooser } from "@/features/settings/components/theme-chooser";
 import { WORKSPACE_ROLE_LABELS } from "@/lib/labels";
 import { requireSession } from "@/lib/auth/session";
@@ -31,42 +30,38 @@ function SettingsSection({
   );
 }
 
-/** A labelled read-only field: shows the real value, says why it can't change yet. */
-function ReadOnlyField({ id, label, value }: { id: string; label: string; value: string }) {
-  return (
-    <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <Input id={id} value={value} readOnly aria-describedby="locked-note" className="bg-muted/40" />
-    </div>
-  );
+/** Every IANA time zone the runtime knows, plus the user's own if it's an alias. */
+function timeZoneOptions(current: string): string[] {
+  const zones = Intl.supportedValuesOf("timeZone");
+  return zones.includes(current) ? zones : [current, ...zones];
 }
 
-// Real account data from the session; editing arrives with the settings forms.
+// SET-01/02/03: editable where the user is allowed to; the server and the
+// database re-check every change.
 async function AccountSettings() {
   const { user, workspace } = await requireSession();
 
   return (
     <>
-      <SettingsSection title="Workspace" description="Details shared by everyone in the workspace.">
-        <Card className="gap-4 px-5 py-5">
-          <ReadOnlyField id="ws-name" label="Workspace name" value={workspace.name} />
-          <ReadOnlyField id="ws-role" label="Your role" value={WORKSPACE_ROLE_LABELS[user.role]} />
-        </Card>
+      <SettingsSection
+        title="Workspace"
+        description={`Details shared by everyone in the workspace. Your role: ${WORKSPACE_ROLE_LABELS[user.role]}.`}
+      >
+        <WorkspaceForm name={workspace.name} canEdit={user.role !== "member"} />
       </SettingsSection>
 
       <SettingsSection title="Profile" description="How you appear to your team.">
-        <Card className="gap-4 px-5 py-5">
-          <ReadOnlyField id="pf-name" label="Name" value={user.name} />
-          <ReadOnlyField id="pf-email" label="Email" value={user.email} />
-          <ReadOnlyField id="pf-title" label="Job title" value={user.jobTitle ?? "Not set"} />
-          <ReadOnlyField id="pf-tz" label="Time zone for deadlines" value={user.timeZone} />
-        </Card>
-        <p id="locked-note" className="mt-3 text-xs text-muted-foreground">
-          Editing workspace and profile details is coming soon. To change your password, use
-          &ldquo;Forgot your password?&rdquo; on the sign-in page.
-        </p>
+        <ProfileForm
+          fullName={user.name}
+          email={user.email}
+          jobTitle={user.jobTitle}
+          timeZone={user.timeZone}
+          timeZones={timeZoneOptions(user.timeZone)}
+        />
+      </SettingsSection>
+
+      <SettingsSection title="Password" description="Change the password you sign in with.">
+        <PasswordForm />
       </SettingsSection>
     </>
   );

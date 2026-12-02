@@ -7,7 +7,7 @@ import { cache } from "react";
 import { initialsOf } from "@/lib/auth/initials";
 import { SIGN_IN_PATH } from "@/lib/auth/routes";
 import { createClient } from "@/lib/supabase/server";
-import type { Member, Workspace } from "@/types/domain";
+import type { Member, Workspace, WorkspaceRole } from "@/types/domain";
 
 // The data access layer for identity: the ONE place that decides who is
 // signed in and which workspace they work in. Pages and server actions call
@@ -45,50 +45,71 @@ export const getUserId = cache(async (): Promise<string | null> => {
   return data?.claims?.sub ?? null;
 });
 
+export type MembershipSummary = { role: WorkspaceRole; workspace: Workspace };
+
+type Identity = { user: AuthUser; currentWorkspaceId: string | null; memberships: MembershipSummary[] };
+
+/**
+ * Everything about "who is this and where do they work", in ONE round trip:
+ * the profile, its saved workspace choice and every membership, embedded by
+ * PostgREST. Every page needs all three before it can load anything else, so
+ * three sequential queries here meant three network hops on every request.
+ * Returns null for a valid token whose account no longer exists.
+ */
+const loadIdentity = cache(async (userId: string): Promise<Identity | null> => {
+  const supabase = await createClient();
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select(
+      "id, email, full_name, job_title, avatar_url, time_zone, current_workspace_id, memberships:workspace_members (role, joined_at, workspace:workspaces (id, name))",
+    )
+    .eq("id", userId)
+    .order("joined_at", { referencedTable: "memberships", ascending: true })
+    .maybeSingle();
+  if (error) throw new Error(`Could not load your profile: ${error.message}`);
+  if (!profile) return null;
+
+  return {
+    user: {
+      id: profile.id,
+      email: profile.email,
+      name: profile.full_name || profile.email,
+      jobTitle: profile.job_title,
+      avatarUrl: profile.avatar_url,
+      initials: initialsOf(profile.full_name, profile.email),
+      timeZone: profile.time_zone,
+    },
+    currentWorkspaceId: profile.current_workspace_id,
+    memberships: profile.memberships.flatMap(({ role, workspace }) => (workspace ? [{ role, workspace }] : [])),
+  };
+});
+
 /** The signed-in user's profile. Redirects to /login when signed out. */
 export const requireAuthUser = cache(async (): Promise<AuthUser> => {
   const userId = await getUserId();
   if (!userId) redirect(SIGN_IN_PATH);
-
-  const supabase = await createClient();
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("id, email, full_name, job_title, avatar_url, time_zone")
-    .eq("id", userId)
-    .maybeSingle();
-  if (error) throw new Error(`Could not load your profile: ${error.message}`);
+  const identity = await loadIdentity(userId);
   // A valid token for an account that no longer exists (deleting a user
   // doesn't revoke tokens already issued). Treat it as signed out.
-  if (!profile) redirect("/auth/signout");
+  if (!identity) redirect("/auth/signout");
+  return identity.user;
+});
 
-  const name = profile.full_name || profile.email;
-  return {
-    id: profile.id,
-    email: profile.email,
-    name,
-    jobTitle: profile.job_title,
-    avatarUrl: profile.avatar_url,
-    initials: initialsOf(profile.full_name, profile.email),
-    timeZone: profile.time_zone,
-  };
+/** Every workspace the user belongs to, oldest membership first. */
+export const getMemberships = cache(async (userId: string): Promise<MembershipSummary[]> => {
+  return (await loadIdentity(userId))?.memberships ?? [];
 });
 
 /**
  * The workspace the user works in, or null if they haven't created or joined
- * one yet. With several memberships (allowed by the schema, not yet by the
- * UI) the earliest joined is used until a workspace switcher exists.
+ * one yet. Their saved choice (profiles.current_workspace_id) wins, but only
+ * if they're still a member there: the preference never grants access.
+ * Otherwise the earliest membership is used.
  */
-export const getMembership = cache(async (userId: string) => {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("workspace_members")
-    .select("role, workspace:workspaces (id, name)")
-    .eq("user_id", userId)
-    .order("joined_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(`Could not load your workspace: ${error.message}`);
-  return data;
+export const getMembership = cache(async (userId: string): Promise<MembershipSummary | null> => {
+  const identity = await loadIdentity(userId);
+  if (!identity || identity.memberships.length === 0) return null;
+  return identity.memberships.find((m) => m.workspace.id === identity.currentWorkspaceId) ?? identity.memberships[0];
 });
 
 /**

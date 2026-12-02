@@ -78,7 +78,7 @@ function useBrowserTimeZone() {
   return useSyncExternalStore(noop, () => Intl.DateTimeFormat().resolvedOptions().timeZone, () => "");
 }
 
-export function SignupForm() {
+export function SignupForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(signup, null);
   const timeZone = useBrowserTimeZone();
 
@@ -88,6 +88,7 @@ export function SignupForm() {
     <form action={action} className="grid gap-4">
       {state?.error && <FormMessage tone="error">{state.error}</FormMessage>}
       <input type="hidden" name="timeZone" value={timeZone} />
+      {next && <input type="hidden" name="next" value={next} />}
       <FormField
         name="fullName"
         label="Full name"

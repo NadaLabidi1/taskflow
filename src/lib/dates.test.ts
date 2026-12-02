@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addDays, daysBetween, startOfWeek, toCalendarDate } from "@/lib/dates";
+import { addDays, daysBetween, formatLongDate, greetingFor, startOfWeek, toCalendarDate } from "@/lib/dates";
 
 describe("toCalendarDate", () => {
   // 23:30 UTC on Mar 10 is already Mar 11 in Paris and still Mar 10 in New York.
@@ -42,5 +42,21 @@ describe("startOfWeek", () => {
     expect(startOfWeek("2026-03-11")).toBe("2026-03-09"); // Wednesday
     expect(startOfWeek("2026-03-09")).toBe("2026-03-09"); // Monday itself
     expect(startOfWeek("2026-03-15")).toBe("2026-03-09"); // Sunday belongs to the week before
+  });
+});
+
+describe("greetingFor", () => {
+  it("uses the hour in the person's time zone", () => {
+    const utcMorning = new Date("2026-03-10T08:00:00.000Z");
+    expect(greetingFor(utcMorning, "UTC")).toBe("Good morning"); // 08:00
+    expect(greetingFor(utcMorning, "Asia/Tokyo")).toBe("Good afternoon"); // 17:00
+    expect(greetingFor(utcMorning, "America/New_York")).toBe("Good evening"); // 04:00, still night
+    expect(greetingFor(new Date("2026-03-10T19:30:00.000Z"), "UTC")).toBe("Good evening");
+  });
+});
+
+describe("formatLongDate", () => {
+  it("names the weekday, with no time-zone shift", () => {
+    expect(formatLongDate("2026-12-02")).toBe("Wednesday, December 2");
   });
 });

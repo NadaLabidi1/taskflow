@@ -16,7 +16,8 @@ import { NavMain } from "@/components/layout/nav-main";
 import { navSections } from "@/config/navigation";
 import { LogoMark } from "@/components/layout/logo";
 import { NavUser } from "@/components/layout/nav-user";
-import { requireSession } from "@/lib/auth/session";
+import { getUnreadCount } from "@/features/notifications/queries";
+import { getMemberships, requireSession } from "@/lib/auth/session";
 
 // Server Component: the sidebar frame is static and renders on the server.
 // Only <NavMain> (active-link highlighting) runs on the client.
@@ -47,7 +48,7 @@ export function AppSidebar() {
             dynamic params (e.g. /projects/[id]). This boundary keeps the rest
             of the shell prerendered while the nav resolves. */}
         <Suspense fallback={<NavSkeleton />}>
-          <NavMain />
+          <NavWithBadges />
         </Suspense>
       </SidebarContent>
 
@@ -64,9 +65,22 @@ export function AppSidebar() {
   );
 }
 
+/** The nav plus per-request counts (unread notifications). */
+async function NavWithBadges() {
+  const unread = await getUnreadCount();
+  return <NavMain badges={{ "/notifications": unread }} />;
+}
+
 async function SignedInUser() {
   const { user, workspace } = await requireSession();
-  return <NavUser user={user} workspaceName={workspace.name} />;
+  const memberships = await getMemberships(user.id);
+  return (
+    <NavUser
+      user={user}
+      workspace={workspace}
+      workspaces={memberships.map((m) => m.workspace)}
+    />
+  );
 }
 
 // Deterministic "ragged" widths: identical on server and client.
