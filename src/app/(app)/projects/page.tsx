@@ -4,7 +4,6 @@ import { FolderKanban } from "lucide-react";
 
 import { FilterTabs } from "@/components/filter-tabs";
 import { PageHeader } from "@/components/layout/page-header";
-import { SampleDataBadge } from "@/components/sample-data-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProjectCard } from "@/features/projects/components/project-card";
 import { getProjectsOverview } from "@/features/projects/queries";
@@ -40,7 +39,9 @@ async function ProjectsContent({ searchParams }: { searchParams: PageProps<"/pro
       {shown.length === 0 ? (
         <div className="flex min-h-60 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-center">
           <FolderKanban aria-hidden className="size-5 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">No projects with this status.</p>
+          <p className="text-sm text-muted-foreground">
+            {countByStatus.all === 0 ? "No projects yet." : "No projects with this status."}
+          </p>
         </div>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -74,7 +75,6 @@ export default function ProjectsPage({ searchParams }: PageProps<"/projects">) {
       <PageHeader
         title="Projects"
         description="Every client project your agency is running."
-        actions={<SampleDataBadge />}
       />
       <Suspense fallback={<ProjectsSkeleton />}>
         <ProjectsContent searchParams={searchParams} />

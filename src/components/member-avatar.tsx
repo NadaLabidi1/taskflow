@@ -1,7 +1,7 @@
 import type { Member } from "@/types/domain";
 import { cn } from "@/lib/utils";
 
-/** Initials avatar. Photos arrive with real profiles in Phase 6. */
+/** Initials avatar. Uploaded photos (profiles.avatar_url) come with profile editing. */
 export function MemberAvatar({ member, className }: { member: Member; className?: string }) {
   return (
     <span

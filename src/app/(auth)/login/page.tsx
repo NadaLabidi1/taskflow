@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: "Sign in" };
 
 const NOTICES: Record<string, string> = {
   link: "That link is invalid or has expired. Request a new one.",
+  session: "Your session has ended. Please sign in again.",
 };
 
 // searchParams are request data: read them inside Suspense so the rest of

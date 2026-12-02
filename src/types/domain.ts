@@ -109,9 +109,13 @@ export type ActivityEvent = {
   action: ActivityAction;
   entityType: ActivityEntityType;
   entityId: string;
-  /** The project the event belongs to, for project activity feeds. */
-  projectId: Project["id"];
-  /** The task involved, if any (tasks and their comments). */
+  /** The project the event belongs to, for project activity feeds. The
+   *  project may since have been deleted: history outlives its subject. */
+  projectId: Project["id"] | null;
+  /** The task involved, if any (tasks and their comments). May be deleted too. */
   taskId: Task["id"] | null;
+  /** Snapshot written at the time ("Completed task “Logo concepts”"), still
+   *  meaningful after the task is renamed or deleted. */
+  description: string;
   createdAt: Timestamp;
 };

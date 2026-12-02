@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ListChecks } from "lucide-react";
 
 import { FilterTabs } from "@/components/filter-tabs";
 import { PageHeader } from "@/components/layout/page-header";
-import { SampleDataBadge } from "@/components/sample-data-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskBoard } from "@/features/tasks/components/task-board";
 import { TaskList } from "@/features/tasks/components/task-list";
@@ -33,7 +33,16 @@ async function TasksContent({ searchParams }: { searchParams: PageProps<"/tasks"
           {open} open · done in the last 7 days shown
         </p>
       </div>
-      {view === "board" ? <TaskBoard rows={rows} today={today} /> : <TaskList rows={rows} today={today} />}
+      {rows.length === 0 ? (
+        <div className="flex min-h-60 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-center">
+          <ListChecks aria-hidden className="size-5 text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">No tasks yet. Tasks you add to projects show up here.</p>
+        </div>
+      ) : view === "board" ? (
+        <TaskBoard rows={rows} today={today} />
+      ) : (
+        <TaskList rows={rows} today={today} />
+      )}
     </>
   );
 }
@@ -55,7 +64,6 @@ export default function TasksPage({ searchParams }: PageProps<"/tasks">) {
       <PageHeader
         title="Tasks"
         description="Work across all projects, by status, priority and owner."
-        actions={<SampleDataBadge />}
       />
       <Suspense fallback={<TasksSkeleton />}>
         <TasksContent searchParams={searchParams} />

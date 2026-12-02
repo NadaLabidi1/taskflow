@@ -19,7 +19,7 @@ function dueLabel(due: CalendarDate | null, today: CalendarDate, closed: boolean
   return `Due ${formatCalendarDate(due)} · ${days} ${days === 1 ? "day" : "days"} left`;
 }
 
-// Not a link yet: project detail pages arrive in Phase 4. Per the taste
+// Not a link yet: project detail pages arrive in M8. Per the taste
 // motion rules, a card without a link doesn't react to hover.
 export function ProjectCard({ summary, today }: { summary: ProjectSummary; today: CalendarDate }) {
   const { project, team, doneTasks, totalTasks, openTasks, overdueTasks, progress } = summary;

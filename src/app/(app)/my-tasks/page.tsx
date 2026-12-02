@@ -4,7 +4,6 @@ import { CircleCheck } from "lucide-react";
 
 import { FilterTabs } from "@/components/filter-tabs";
 import { PageHeader } from "@/components/layout/page-header";
-import { SampleDataBadge } from "@/components/sample-data-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskList } from "@/features/tasks/components/task-list";
 import { getMyTasks, type TaskRow } from "@/features/tasks/queries";
@@ -80,7 +79,6 @@ export default function MyTasksPage({ searchParams }: PageProps<"/my-tasks">) {
       <PageHeader
         title="My Tasks"
         description="Everything assigned to you, across every project."
-        actions={<SampleDataBadge />}
       />
       <Suspense fallback={<MyTasksSkeleton />}>
         <MyTasksContent searchParams={searchParams} />

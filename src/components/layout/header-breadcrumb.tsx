@@ -11,7 +11,7 @@ import {
 import { findNavItem } from "@/config/navigation";
 
 // Shows the current top-level section. Deeper levels (e.g. a project's name)
-// need data, so they'll be added by those pages in Phase 4.
+// need data, so they'll be added by those pages in M8.
 export function HeaderBreadcrumb() {
   const section = findNavItem(usePathname());
   if (!section) return null;

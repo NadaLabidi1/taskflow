@@ -3,7 +3,6 @@ import { Suspense } from "react";
 
 import { MemberAvatar } from "@/components/member-avatar";
 import { PageHeader } from "@/components/layout/page-header";
-import { SampleDataBadge } from "@/components/sample-data-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -81,7 +80,8 @@ async function TeamContent() {
               <span className={overdueTasks > 0 ? "font-medium text-destructive" : undefined}>
                 {overdueTasks} overdue
               </span>{" "}
-              · {completedLast7Days} done in 7 days · {projects.length} projects
+              · {completedLast7Days} done in 7 days · {projects.length}{" "}
+              {projects.length === 1 ? "project" : "projects"}
             </p>
           </li>
         ))}
@@ -96,7 +96,6 @@ export default function TeamPage() {
       <PageHeader
         title="Team"
         description="Who is working on what, and who has room for more."
-        actions={<SampleDataBadge />}
       />
       <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
         <TeamContent />

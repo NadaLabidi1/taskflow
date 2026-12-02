@@ -21,7 +21,7 @@ import type {
 
 // Pure dashboard logic: raw records in, dashboard view model out. No I/O and no
 // clock access (`now` and `today` are inputs), so the same input always gives
-// the same output, whether data comes from samples or Supabase. The rules
+// the same output, whatever the data source. The rules
 // themselves (overdue, progress…) live in lib/business-rules.ts.
 
 export type DashboardKpis = {
@@ -70,13 +70,17 @@ export type ActivityItem = {
   event: ActivityEvent;
   /** Null if the person has left the workspace. */
   actor: Member | null;
-  project: Project;
+  /** Null if the project has since been deleted. */
+  project: Project | null;
+  /** Null if the event isn't about a task, or the task was deleted. */
   task: Task | null;
 };
 
 export type DashboardData = {
   /** When the data was computed: the reference point for relative times. */
   generatedAt: string;
+  /** A brand-new workspace with no projects yet (DASH-02: show guidance, not zeros). */
+  isEmpty: boolean;
   today: CalendarDate;
   kpis: DashboardKpis;
   weeklyCompletions: WeeklyCompletion[];
@@ -125,6 +129,8 @@ export function buildDashboardData(input: DashboardInput): DashboardData {
   // Archived projects are put away: their tasks leave workspace-wide metrics.
   const tasks = tasksInUnarchivedProjects(input.tasks, projects);
   const taskById = new Map(input.tasks.map((t) => [t.id, t]));
+  const memberById = new Map(input.members.map((m) => [m.id, m]));
+  const projectById = new Map(projects.map((p) => [p.id, p]));
   const openTasks = tasks.filter((t) => !isCompleted(t));
 
   const completedOn = (t: Task) =>
@@ -203,15 +209,19 @@ export function buildDashboardData(input: DashboardInput): DashboardData {
   const activity: ActivityItem[] = [...input.activity]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, MAX_ACTIVITY)
+    // History outlives its subjects: the actor may have left the workspace and
+    // the project or task may be deleted. Those resolve to null (the UI falls
+    // back to the event's description) instead of throwing.
     .map((event) => ({
       event,
-      actor: event.actorId ? member(event.actorId) : null,
-      project: project(event.projectId),
+      actor: event.actorId ? (memberById.get(event.actorId) ?? null) : null,
+      project: event.projectId ? (projectById.get(event.projectId) ?? null) : null,
       task: event.taskId ? (taskById.get(event.taskId) ?? null) : null,
     }));
 
   return {
     generatedAt: now.toISOString(),
+    isEmpty: projects.length === 0,
     today,
     kpis,
     weeklyCompletions,

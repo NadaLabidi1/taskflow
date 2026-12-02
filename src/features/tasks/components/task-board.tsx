@@ -12,7 +12,7 @@ const COLUMN_DOT = {
 } as const;
 
 // Read-only Kanban: cards don't look or act draggable. Drag-and-drop arrives
-// with task editing in Phase 5. Columns scroll sideways on small screens.
+// with task editing (M9–M10). Columns scroll sideways on small screens.
 export function TaskBoard({ rows, today }: { rows: TaskRow[]; today: CalendarDate }) {
   return (
     <div className="-mx-4 overflow-x-auto px-4 pb-2 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">

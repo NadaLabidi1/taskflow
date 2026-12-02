@@ -169,4 +169,24 @@ describe("recent activity (PRD §9.3 F, ACT-03)", () => {
     const [item] = build({ activity: [makeActivity({ actorId: null })] }).activity;
     expect(item.actor).toBeNull();
   });
+
+  it("keeps events about deleted projects and tasks instead of crashing", () => {
+    const activity = [
+      makeActivity({ id: "a", projectId: "deleted-project", taskId: "deleted-task" }),
+      makeActivity({ id: "b", actorId: "someone-who-left" }),
+    ];
+    const items = build({ activity }).activity;
+    expect(items).toHaveLength(2);
+    const deleted = items.find((i) => i.event.id === "a")!;
+    expect(deleted.project).toBeNull();
+    expect(deleted.task).toBeNull();
+    expect(items.find((i) => i.event.id === "b")!.actor).toBeNull();
+  });
+});
+
+describe("empty workspace (DASH-02)", () => {
+  it("is flagged so the dashboard can show guidance instead of zeros", () => {
+    expect(build({ projects: [] }).isEmpty).toBe(true);
+    expect(build().isEmpty).toBe(false);
+  });
 });

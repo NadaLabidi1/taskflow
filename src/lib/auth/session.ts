@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 
+import { initialsOf } from "@/lib/auth/initials";
 import { SIGN_IN_PATH } from "@/lib/auth/routes";
 import { createClient } from "@/lib/supabase/server";
 import type { Member, Workspace } from "@/types/domain";
@@ -33,13 +34,6 @@ export type SessionUser = Member & { timeZone: string };
 
 export type SessionContext = { user: SessionUser; workspace: Workspace };
 
-export function initialsOf(name: string, email: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length >= 2) return (words[0][0] + words.at(-1)![0]).toUpperCase();
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return email.slice(0, 2).toUpperCase();
-}
-
 /** The verified user id, or null when signed out. Does not redirect. */
 export const getUserId = cache(async (): Promise<string | null> => {
   // Identity is per request, never part of a prerendered shell. Saying so
@@ -61,8 +55,11 @@ export const requireAuthUser = cache(async (): Promise<AuthUser> => {
     .from("profiles")
     .select("id, email, full_name, job_title, avatar_url, time_zone")
     .eq("id", userId)
-    .single();
+    .maybeSingle();
   if (error) throw new Error(`Could not load your profile: ${error.message}`);
+  // A valid token for an account that no longer exists (deleting a user
+  // doesn't revoke tokens already issued). Treat it as signed out.
+  if (!profile) redirect("/auth/signout");
 
   const name = profile.full_name || profile.email;
   return {

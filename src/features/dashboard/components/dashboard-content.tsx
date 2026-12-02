@@ -1,3 +1,6 @@
+import { FolderKanban } from "lucide-react";
+
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { KpiCards } from "@/features/dashboard/components/kpi-cards";
 import { ProjectProgressList } from "@/features/dashboard/components/project-progress-list";
@@ -31,10 +34,29 @@ function Panel({
   );
 }
 
+/** A new workspace: explain what will appear here instead of a wall of zeros. */
+function EmptyWorkspace() {
+  return (
+    <Empty className="min-h-96 border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <FolderKanban aria-hidden />
+        </EmptyMedia>
+        <EmptyTitle>Your workspace is ready</EmptyTitle>
+        <EmptyDescription>
+          Once your team has projects, this page shows what needs attention: overdue tasks,
+          upcoming deadlines, project progress and recent activity.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
 // Async Server Component: fetches once, renders every section. The page wraps
 // it in <Suspense> so the header shows instantly while this streams in.
 export async function DashboardContent() {
   const data = await getDashboardData();
+  if (data.isEmpty) return <EmptyWorkspace />;
   const now = new Date(data.generatedAt);
   const lastFullWeek = data.weeklyCompletions.at(-2)?.completed ?? 0;
 

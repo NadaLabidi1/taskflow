@@ -4,8 +4,8 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 // The app shell for every signed-in page. The "(app)" folder is a route group:
-// it shares this layout without adding "/app" to any URL. Auth pages (Phase 6)
-// will live in a separate group with their own, sidebar-free layout.
+// it shares this layout without adding "/app" to any URL. Auth pages live in
+// the (auth) group with their own, sidebar-free layout.
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <TooltipProvider>

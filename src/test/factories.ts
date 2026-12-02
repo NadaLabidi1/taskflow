@@ -62,6 +62,7 @@ export function makeActivity(overrides: Partial<ActivityEvent> = {}): ActivityEv
     entityId: "t1",
     projectId: "p1",
     taskId: "t1",
+    description: "Created task “A task”",
     createdAt: T0,
     ...overrides,
   };

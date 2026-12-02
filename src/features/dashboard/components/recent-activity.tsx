@@ -20,6 +20,20 @@ const VERBS: Record<ActivityAction, string> = {
   comment_added: "commented on",
 };
 
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+/** "completed <b>Logo concepts</b>", or null when what it's about no longer exists. */
+function subject(event: ActivityItem["event"], project: ActivityItem["project"], task: ActivityItem["task"]) {
+  const name = event.taskId ? task?.title : project?.name;
+  if (!name) return null;
+  return (
+    <>
+      <span className="text-muted-foreground">{VERBS[event.action]}</span>{" "}
+      <span className="font-medium">{name}</span>
+    </>
+  );
+}
+
 export function RecentActivity({ items, now }: { items: ActivityItem[]; now: Date }) {
   if (items.length === 0) {
     return <p className="text-sm text-muted-foreground">No activity yet.</p>;
@@ -39,11 +53,13 @@ export function RecentActivity({ items, now }: { items: ActivityItem[]; now: Dat
           <div className="min-w-0 flex-1 text-sm">
             <p className="leading-snug">
               <span className="font-medium">{actor?.name ?? "A former member"}</span>{" "}
-              <span className="text-muted-foreground">{VERBS[event.action]}</span>{" "}
-              <span className="font-medium">{task ? task.title : project.name}</span>
+              {subject(event, project, task) ?? (
+                // The task or project is gone: show the snapshot written at the time.
+                <span className="text-muted-foreground">{lowerFirst(event.description)}</span>
+              )}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {project.name} ·{" "}
+              {project ? `${project.name} · ` : null}
               <time dateTime={event.createdAt}>{formatTimeAgo(event.createdAt, now)}</time>
             </p>
           </div>
