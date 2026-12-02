@@ -60,9 +60,12 @@ async function AccountSettings() {
         />
       </SettingsSection>
 
-      <SettingsSection title="Password" description="Change the password you sign in with.">
-        <PasswordForm />
-      </SettingsSection>
+      {/* A guest session (the demo) has no password to change. */}
+      {!user.isGuest && (
+        <SettingsSection title="Password" description="Change the password you sign in with.">
+          <PasswordForm />
+        </SettingsSection>
+      )}
     </>
   );
 }

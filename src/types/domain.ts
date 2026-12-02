@@ -15,6 +15,8 @@ export type Timestamp = string;
 export type Workspace = {
   id: string;
   name: string;
+  /** A visitor's private copy of Pixel Studio ("Try the demo"), deleted after 24 hours. */
+  isDemo: boolean;
 };
 
 /** Permission level inside a workspace (PRD §9.2). Not a job title. */

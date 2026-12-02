@@ -8,13 +8,17 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InviteMemberDialog, MemberControls, PendingInvitations } from "@/features/team/components/team-controls";
 import { getTeamOverview } from "@/features/team/queries";
+import { requireSession } from "@/lib/auth/session";
 import { WORKSPACE_ROLE_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Team" };
 
 async function TeamContent() {
-  const { rows, canManage, currentUserId, invitations } = await getTeamOverview();
+  const [{ rows, canManage, currentUserId, invitations }, { workspace }] = await Promise.all([
+    getTeamOverview(),
+    requireSession(),
+  ]);
   // Owners/admins get a column of controls; nobody manages the owner or themselves.
   const columns = canManage
     ? "md:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_4.5rem_4.5rem_4.5rem_11rem]"
@@ -24,7 +28,13 @@ async function TeamContent() {
     <>
     {canManage && (
       <div className="flex justify-end">
-        <InviteMemberDialog />
+        {workspace.isDemo ? (
+          // An invitation from a demo would reach a real inbox: the database
+          // refuses it, so the page says so up front.
+          <p className="text-sm text-muted-foreground">Invitations are turned off in the demo.</p>
+        ) : (
+          <InviteMemberDialog />
+        )}
       </div>
     )}
     <Card className="gap-0 py-0">

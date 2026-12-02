@@ -29,6 +29,8 @@ export async function inviteMember(values: unknown): Promise<ActionResult<{ path
   }
   const session = await requireManager();
   if (!session) return { ok: false, error: NOT_ALLOWED };
+  // The database refuses it too (a restrictive policy); this gives a clear message.
+  if (session.workspace.isDemo) return { ok: false, error: "Invitations are turned off in the demo." };
 
   const supabase = await createClient();
   // Already in the team? (Profiles of teammates are visible to members.)

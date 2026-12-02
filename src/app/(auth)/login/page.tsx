@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { FormMessage } from "@/components/forms/form-field";
 import { AuthCard, AuthLink } from "@/features/auth/components/auth-card";
 import { LoginForm } from "@/features/auth/components/auth-forms";
+import { DemoButton } from "@/features/demo/components/demo-button";
 import { safeNextPath } from "@/lib/auth/routes";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -55,6 +56,18 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </Suspense>
         }
       />
+      {/* PRD §20: a live demo for portfolio visitors, no account needed. */}
+      <div className="grid gap-3">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
+          <span className="h-px flex-1 bg-border" />
+          or
+          <span className="h-px flex-1 bg-border" />
+        </div>
+        <DemoButton />
+        <p className="text-center text-xs text-muted-foreground">
+          A private copy of a sample agency workspace. No sign-up needed.
+        </p>
+      </div>
     </AuthCard>
   );
 }

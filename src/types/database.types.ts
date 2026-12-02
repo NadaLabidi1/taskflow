@@ -221,14 +221,14 @@ isOneToOne: false
                   ]
                 },"workspaces": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"id": string,"name": string,"updated_at": string
+                    "created_at": string,"created_by": string | null,"id": string,"is_demo": boolean,"name": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_demo"?: boolean,"name": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_demo"?: boolean,"name"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -255,6 +255,9 @@ isOneToOne: false
 { Args: { "invite_token": string }; Returns: {
               "email": string,"role": Database["public"]['Enums']["workspace_role"],"status": string,"workspace_name": string
             }[]
+                           },
+"start_demo":
+{ Args: Record<PropertyKey, never>; Returns: string
                            }
           }
           Enums: {
