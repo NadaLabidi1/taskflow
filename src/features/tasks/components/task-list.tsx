@@ -2,15 +2,26 @@ import { CheckCircle2 } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { AssigneeAvatar, DueLabel, PriorityLabel } from "@/features/tasks/components/task-meta";
-import type { TaskRow } from "@/features/tasks/queries";
+import type { TaskRow } from "@/features/tasks/rows";
 import { TASK_STATUS_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import type { CalendarDate, TaskStatus } from "@/types/domain";
 
 const GROUP_ORDER: TaskStatus[] = ["in_progress", "in_review", "todo", "done"];
 
-/** Tasks grouped by status — a table on wide screens, stacked rows on phones. */
-export function TaskList({ rows, today }: { rows: TaskRow[]; today: CalendarDate }) {
+/**
+ * Tasks grouped by status — a table on wide screens, stacked rows on phones.
+ * Inside a project page the project column is redundant, so it can be hidden.
+ */
+export function TaskList({
+  rows,
+  today,
+  showProject = true,
+}: {
+  rows: TaskRow[];
+  today: CalendarDate;
+  showProject?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-6">
       {GROUP_ORDER.map((status) => {
@@ -31,7 +42,12 @@ export function TaskList({ rows, today }: { rows: TaskRow[]; today: CalendarDate
                   return (
                     <li
                       key={task.id}
-                      className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 md:grid-cols-[minmax(0,1fr)_11rem_6rem_7.5rem_1.75rem]"
+                      className={cn(
+                        "grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3",
+                        showProject
+                          ? "md:grid-cols-[minmax(0,1fr)_11rem_6rem_7.5rem_1.75rem]"
+                          : "md:grid-cols-[minmax(0,1fr)_6rem_7.5rem_1.75rem]",
+                      )}
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         {done && <CheckCircle2 aria-label="Done" className="size-4 shrink-0 text-primary" />}
@@ -39,7 +55,9 @@ export function TaskList({ rows, today }: { rows: TaskRow[]; today: CalendarDate
                           {task.title}
                         </span>
                       </div>
-                      <span className="hidden truncate text-xs text-muted-foreground md:block">{project.name}</span>
+                      {showProject && (
+                        <span className="hidden truncate text-xs text-muted-foreground md:block">{project.name}</span>
+                      )}
                       <span className="hidden md:block">
                         <PriorityLabel priority={task.priority} />
                       </span>
@@ -49,7 +67,7 @@ export function TaskList({ rows, today }: { rows: TaskRow[]; today: CalendarDate
                       <AssigneeAvatar member={assignee} className="row-span-2 md:row-span-1" />
                       {/* Phone: a second line under the title. */}
                       <div className="flex min-w-0 items-center gap-2 md:hidden">
-                        <span className="truncate text-xs text-muted-foreground">{project.name}</span>
+                        {showProject && <span className="truncate text-xs text-muted-foreground">{project.name}</span>}
                         <PriorityLabel priority={task.priority} />
                         <DueLabel due={task.dueDate} today={today} isOverdue={isOverdue} done={done} />
                       </div>

@@ -1,5 +1,5 @@
 import { AssigneeAvatar, DueLabel, PriorityLabel } from "@/features/tasks/components/task-meta";
-import type { TaskRow } from "@/features/tasks/queries";
+import type { TaskRow } from "@/features/tasks/rows";
 import { TASK_STATUS_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { TASK_STATUSES, type CalendarDate } from "@/types/domain";

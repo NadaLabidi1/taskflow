@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import Link from "next/link";
 
 import { MemberStack } from "@/components/member-stack";
 import { Card } from "@/components/ui/card";
@@ -10,7 +11,7 @@ import { daysBetween, formatCalendarDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { CalendarDate } from "@/types/domain";
 
-function dueLabel(due: CalendarDate | null, today: CalendarDate, closed: boolean) {
+export function dueLabel(due: CalendarDate | null, today: CalendarDate, closed: boolean) {
   if (due === null) return "No deadline";
   if (closed) return `Due ${formatCalendarDate(due)}`;
   const days = daysBetween(today, due);
@@ -19,15 +20,16 @@ function dueLabel(due: CalendarDate | null, today: CalendarDate, closed: boolean
   return `Due ${formatCalendarDate(due)} · ${days} ${days === 1 ? "day" : "days"} left`;
 }
 
-// Not a link yet: project detail pages arrive in M8. Per the taste
-// motion rules, a card without a link doesn't react to hover.
+// The whole card opens the project (PROJ-09), through ONE link on the title
+// stretched over the card ("stretched link"): a screen reader hears
+// "Website Redesign, link", not every number on the card.
 export function ProjectCard({ summary, today }: { summary: ProjectSummary; today: CalendarDate }) {
   const { project, team, doneTasks, totalTasks, openTasks, overdueTasks, progress } = summary;
   const percent = Math.round(progress * 100);
   const completed = !isOpenProject(project);
 
   return (
-    <Card className="w-full gap-4 px-5 py-5">
+    <Card className="relative w-full gap-4 px-5 py-5 transition-shadow duration-(--dur-in) ease-(--ease-ui) focus-within:ring-2 focus-within:ring-ring/50 hover:ring-foreground/20">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
@@ -37,7 +39,12 @@ export function ProjectCard({ summary, today }: { summary: ProjectSummary; today
             <span className="truncate">{project.clientName ?? "Internal"}</span>
           </p>
           <h2 className="truncate font-heading text-base font-medium tracking-[-0.01em]">
-            {project.name}
+            <Link
+              href={`/projects/${project.id}`}
+              className="outline-none after:absolute after:inset-0 after:rounded-xl after:content-['']"
+            >
+              {project.name}
+            </Link>
           </h2>
         </div>
         <ProjectStatusBadge status={project.status} />

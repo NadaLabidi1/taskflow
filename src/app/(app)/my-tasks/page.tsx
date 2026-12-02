@@ -6,7 +6,8 @@ import { FilterTabs } from "@/components/filter-tabs";
 import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskList } from "@/features/tasks/components/task-list";
-import { getMyTasks, type TaskRow } from "@/features/tasks/queries";
+import { getMyTasks } from "@/features/tasks/queries";
+import type { TaskRow } from "@/features/tasks/rows";
 import { isCompleted } from "@/lib/business-rules";
 import type { CalendarDate } from "@/types/domain";
 
