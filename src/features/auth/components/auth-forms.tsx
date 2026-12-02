@@ -34,12 +34,18 @@ function SubmitButton({ pending, children, pendingLabel }: {
 
 const PASSWORD_HINT = `At least ${PASSWORD_MIN_LENGTH} characters, with a letter and a number.`;
 
-export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
+/**
+ * `notice` (from ?error=) streams in from the server as a slot, so the form
+ * itself renders at once and is never swapped out: what someone has already
+ * typed stays put.
+ */
+export function LoginForm({ notice }: { notice?: React.ReactNode }) {
   const [state, action, pending] = useActionState<FormState, FormData>(login, null);
+  const next = useNextParam();
 
   return (
     <form action={action} className="grid gap-4">
-      {notice && !state && <FormMessage tone="error">{notice}</FormMessage>}
+      {!state && notice}
       {state?.error && <FormMessage tone="error">{state.error}</FormMessage>}
       {next && <input type="hidden" name="next" value={next} />}
       <FormField
@@ -78,9 +84,18 @@ function useBrowserTimeZone() {
   return useSyncExternalStore(noop, () => Intl.DateTimeFormat().resolvedOptions().timeZone, () => "");
 }
 
-export function SignupForm({ next }: { next?: string }) {
+// Where to go afterwards (?next=, e.g. an invitation link), read the same way
+// from the address bar. Not streamed from the server: a form submitted before
+// a streamed field arrived would silently lose it. The server action checks
+// the value against open redirects (safeNextPath).
+function useNextParam() {
+  return useSyncExternalStore(noop, () => new URLSearchParams(window.location.search).get("next") ?? "", () => "");
+}
+
+export function SignupForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(signup, null);
   const timeZone = useBrowserTimeZone();
+  const next = useNextParam();
 
   if (state?.success) return <FormMessage tone="success">{state.success}</FormMessage>;
 
